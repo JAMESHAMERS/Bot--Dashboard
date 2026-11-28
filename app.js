@@ -11,7 +11,7 @@ const CONFIG = {
   assets: ['BTC', 'ETH', 'SOL', 'XRP'],
   focus: 'BTC',     // thị trường hiển thị chi tiết
   proxy: 'https://pm-proxy.1996manhcuong1996.workers.dev',   // URL Cloudflare Worker (xem proxy/worker.js) — cần cho Polymarket Gamma/Data API
-  wallet: ''        // (tuỳ chọn) địa chỉ ví Polymarket để hiện số dư / vị thế thật
+  wallet: ''        // (tuỳ chọn) ví mặc định; có thể nhập trực tiếp trong panel Account
 };
 // Cho phép ghi đè bằng URL: ?focus=ETH&proxy=https://...&wallet=0x...
 const QS = new URLSearchParams(location.search);
@@ -264,37 +264,75 @@ function kStep(p, spread) {
   push(K.obs, z, NK); push(K.filt, K.x, NK); push(K.band, 2 * Math.sqrt(K.P), NK); push(K.innov, nu / Math.sqrt(S), NK); push(K.gain, g, NK);
 }
 
-/* ===================== WALLET (tuỳ chọn) ===================== */
+/* ===================== WALLET / ACCOUNT ===================== */
+const WKEY = 'helix.wallet', isAddr = v => /^0x[a-fA-F0-9]{40}$/.test(v || '');
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { } };
+if (!CONFIG.wallet) CONFIG.wallet = lsGet(WKEY) || '';
+let acctTimer = null;
+function setWallet(addr) {
+  CONFIG.wallet = addr || ''; lsSet(WKEY, CONFIG.wallet); ST.acct = null; clearInterval(acctTimer);
+  renderAccount();
+  if (CONFIG.wallet) { log('wallet', `Wallet ${CONFIG.wallet.slice(0, 6)}…${CONFIG.wallet.slice(-4)} connected`, 'flip'); loadAccount(); acctTimer = setInterval(loadAccount, 20000); }
+}
+const num = (o, ...k) => +pick(o, ...k) || 0;
+const ago = t => { let ms = +t; if (!ms) return ''; if (ms < 1e12) ms *= 1000; const s = (Date.now() - ms) / 1000;
+  return s < 60 ? Math.floor(s) + 's' : s < 3600 ? Math.floor(s / 60) + 'm' : s < 86400 ? Math.floor(s / 3600) + 'h' : Math.floor(s / 86400) + 'd'; };
 async function loadAccount() {
   if (!CONFIG.wallet) return;
-  const u = encodeURIComponent(CONFIG.wallet);
+  const u = encodeURIComponent(CONFIG.wallet), rows = r => (r && (r.data || r)) || [];
   try {
-    const [val, pos, act] = await Promise.all([
-      pmGet('data', `/v2/value?user=${u}`), pmGet('data', `/v2/positions?user=${u}&limit=100`), pmGet('data', `/v2/activity?user=${u}&limit=6`)]);
-    const vd = val.data || val, rows = pos.data || pos || [], acts = act.data || act || [];
-    const value = +pick(Array.isArray(vd) ? vd[0] : vd, 'value') || 0;
-    let cost = 0, cur = 0; rows.forEach(r => { cost += +pick(r, 'entry_cost_usdc', 'initialValue') || 0; cur += +pick(r, 'current_value', 'currentValue') || 0; });
-    ST.acct = { ok: true, value, n: rows.length, cost, cur, upnl: cur - cost, acts };
-  } catch (e) { ST.acct = { ok: false, err: e.message === 'no-proxy' ? 'Data API needs CONFIG.proxy' : 'Data API unreachable' }; }
+    const [val, open, closed, act] = await Promise.all([
+      pmGet('data', `/v2/value?user=${u}`),
+      pmGet('data', `/v2/positions?user=${u}&limit=100&sort_by=CURRENT_VALUE&sort_direction=DESC`),
+      pmGet('data', `/v2/positions?user=${u}&status=CLOSED&limit=100`).catch(() => ({ data: [] })),
+      pmGet('data', `/v2/activity?user=${u}&limit=8`)]);
+    const vd = val.data || val, op = rows(open), cl = rows(closed), ac = rows(act);
+    const sum = (arr, ...k) => arr.reduce((s, r) => s + num(r, ...k), 0);
+    ST.acct = { ok: true, t: Date.now(), value: num(Array.isArray(vd) ? vd[0] : vd, 'value'),
+      open: op, nOpen: op.length, cost: sum(op, 'entry_cost_usdc', 'total_cost_usdc'), cur: sum(op, 'current_value'),
+      upnl: sum(op, 'unrealized_pnl'), rpnl: sum(op, 'realized_pnl') + sum(cl, 'realized_pnl'), nClosed: cl.length,
+      redeem: op.filter(r => pick(r, 'redeemable')).length, acts: ac };
+  } catch (e) { ST.acct = { ok: false, err: e.message === 'no-proxy' ? 'Data API needs CONFIG.proxy' : 'Data API unreachable — retrying' }; }
   renderAccount();
 }
 function renderAccount() {
   const body = $('acctBody'), st = $('acctState');
   if (!CONFIG.wallet) {
     st.innerHTML = '<i class="dot"></i>Not connected';
-    body.innerHTML = `<div class="emptyb"><div class="tx">No wallet connected</div><div class="dim small mt4">Set <span class="mono">CONFIG.wallet</span> in app.js or open with <span class="mono">?wallet=0x…</span> to show live balance, positions and PnL from Polymarket.</div></div>`;
+    body.innerHTML = `<div class="emptyb"><div class="tx">Connect a Polymarket wallet</div>
+      <div class="dim small mt4">Paste your Polymarket address (polymarket.com → Profile → copy address). Read-only · stored only in this browser.</div>
+      <div class="wform mt8"><input id="wIn" class="winput mono" placeholder="0x…" autocomplete="off" spellcheck="false"><button id="wBtn" class="wbtn">Connect</button></div>
+      <div class="small r mt4" id="wErr"></div></div>`;
+    const go = () => { const v = $('wIn').value.trim(); if (isAddr(v)) setWallet(v); else $('wErr').textContent = 'Invalid address (0x + 40 hex characters)'; };
+    $('wBtn').onclick = go; $('wIn').onkeydown = e => { if (e.key === 'Enter') go(); };
     return;
   }
   const w = CONFIG.wallet, short = w.slice(0, 6) + '···' + w.slice(-4), a = ST.acct;
-  if (!a) { st.innerHTML = '<i class="dot y"></i>Loading'; body.innerHTML = `<div class="dim mono small">${esc(short)}</div><div class="emptyb dim">Loading…</div>`; return; }
-  if (!a.ok) { st.innerHTML = '<i class="dot r"></i>Error'; body.innerHTML = `<div class="dim mono small">${esc(short)}</div><div class="emptyb r">${esc(a.err)}</div>`; return; }
-  st.innerHTML = '<i class="dot g"></i>Live';
-  body.innerHTML = `<div class="row sb"><span class="dim mono small">${esc(short)}</span><span class="chip">Polymarket</span></div>
-    <div class="k mt12">Portfolio value</div><div class="pnl num tx">${usd(a.value)}</div>
-    <div class="kv3 mt8"><div><div class="k">Open pos.</div><div class="v num">${a.n}</div></div>
-    <div><div class="k">Unrealized</div><div class="v num ${a.upnl >= 0 ? 'g' : 'r'}">${(a.upnl >= 0 ? '+' : '') + usd(a.upnl)}</div></div>
-    <div><div class="k">Cost basis</div><div class="v num">${usd(a.cost, 0)}</div></div></div>
-    <div class="kvlist mt8 small">${a.acts.slice(0, 3).map(r => `<div><span>${esc(pick(r, 'type') || '')} ${esc(pick(r, 'side') || '')} ${esc(pick(r, 'outcome') || '')}</span><b class="num">${usd(+pick(r, 'usdc_size', 'usdcSize') || 0)}</b></div>`).join('') || '<div><span>No recent activity</span><b></b></div>'}</div>`;
+  const head = `<div class="row sb"><a class="dim mono small wlink" href="https://polygonscan.com/address/${esc(w)}" target="_blank" rel="noopener">${esc(short)} ↗</a><button class="wbtn ghost" id="wChg">Change</button></div>`;
+  const bind = () => { const b = $('wChg'); if (b) b.onclick = () => setWallet(''); };
+  if (!a) { st.innerHTML = '<i class="dot y"></i>Loading'; body.innerHTML = head + '<div class="emptyb dim">Loading wallet…</div>'; bind(); return; }
+  if (!a.ok) { st.innerHTML = '<i class="dot r"></i>Error'; body.innerHTML = head + `<div class="emptyb r">${esc(a.err)}</div>`; bind(); return; }
+  st.innerHTML = `<i class="dot g"></i>Live · ${ago(a.t)}`;
+  const pc = v => `<span class="${v >= 0 ? 'g' : 'r'}">${(v >= 0 ? '+' : '') + usd(v)}</span>`;
+  const pos = a.open.slice(0, 6).map(r => {
+    const t = pick(r, 'title', 'event_title') || pick(r, 'slug') || '—', o = pick(r, 'outcome') || '', u = num(r, 'unrealized_pnl');
+    return `<div class="prow"><div class="pt1"><span class="ptitle">${esc(t)}</span><span class="num">${usd(num(r, 'current_value'))}</span></div>
+      <div class="pt2 mono"><span><b class="${/^(up|yes)$/i.test(o) ? 'g' : /^(down|no)$/i.test(o) ? 'r' : 'tx'}">${esc(o)}</b> ${fmt(num(r, 'current_size'), 1)} sh · ${cents(num(r, 'avg_price'))} → ${cents(num(r, 'current_price'))}</span>${pc(u)}</div></div>`;
+  }).join('') || '<div class="dim small">No open positions</div>';
+  const acts = a.acts.slice(0, 5).map(r => {
+    const ty = (pick(r, 'type') || '').toUpperCase(), sd = (pick(r, 'side') || '').toUpperCase(), o = pick(r, 'outcome') || '';
+    return `<div class="arow mono"><span class="dim">${ago(pick(r, 'timestamp'))}</span><span>${esc(ty === 'TRADE' ? sd : ty)} ${esc(o)}</span><span class="atitle dim">${esc(pick(r, 'title') || '')}</span><b class="num">${usd(num(r, 'usdc_size'))}</b></div>`;
+  }).join('') || '<div class="dim small">No recent activity</div>';
+  body.innerHTML = head + `
+    <div class="k mt8">Portfolio value</div><div class="pnl num tx">${usd(a.value)}</div>
+    <div class="kv3 mt4"><div><div class="k">Unrealized</div><div class="v num">${pc(a.upnl)}</div></div>
+      <div><div class="k">Realized</div><div class="v num">${pc(a.rpnl)}</div></div>
+      <div><div class="k">Open / Closed</div><div class="v num">${a.nOpen} / ${a.nClosed}</div></div></div>
+    <div class="dim small mt4">Cost basis ${usd(a.cost)} · Mkt value ${usd(a.cur)}${a.redeem ? ` · <span class="y">${a.redeem} redeemable</span>` : ''}</div>
+    <div class="k mt12">Open positions</div><div class="plist">${pos}</div>
+    <div class="k mt12">Recent activity</div><div class="alist">${acts}</div>`;
+  bind();
 }
 
 /* ===================== RENDER: HEADER / STATUS ===================== */
@@ -623,6 +661,7 @@ function sec() {
   $('oMeta').textContent = `T-${Math.floor(left)}s`; $('bMeta').textContent = $('aMeta').textContent = ST.mk[F] ? `${F} 5M · ${hhmm(ST.win.start)}–${hhmm(ST.win.end)}` : '—';
   $('oEdge').textContent = sgnC(e.up); $('oEdge').className = 'v num ' + (e.up == null ? '' : e.up >= 0 ? 'g' : 'r');
   $('oMid').textContent = cents(mid(F)); $('oFair').textContent = cents(e.f); $('oSpread').textContent = u && u.bid != null && u.ask != null ? ((u.ask - u.bid) * 100).toFixed(1) + '¢' : '—';
+  if (ST.acct && ST.acct.ok) $('acctState').innerHTML = `<i class="dot g"></i>Live · ${ago(ST.acct.t)}`;
   header(); drawOsc(); drawHeat(); drawBook(); drawAsk(); drawCandles(); renderBars(); drawSigma(); drawKalman(); drawPhase(); fillStats(); renderTape();
 }
 
@@ -637,7 +676,7 @@ log('boot', `Starting · focus ${F} · proxy ${CONFIG.proxy ? 'on' : 'off'}`);
   await loadKlines();
   connectBinance(); connectCoinbase();
   await loadWindow();
-  if (CONFIG.wallet) { loadAccount(); setInterval(loadAccount, 30000); }
+  if (CONFIG.wallet) setWallet(CONFIG.wallet);
 })();
 setInterval(sec, 1000);
 setInterval(renderTicker, 15000); setTimeout(renderTicker, 4000);

@@ -191,3 +191,24 @@ canvas{display:block;width:100%}
 .sw{display:inline-block;width:10px;height:3px;margin:0 4px 2px 8px;vertical-align:middle}
 .sw.b{background:#3b82f6}.sw.y{background:var(--y)}
 .track>div span.g{color:var(--g)}.track>div span.r{color:var(--r)}
+
+/* ---- account / wallet ---- */
+.wform{display:flex;gap:6px}
+.winput{flex:1;min-width:0;background:#0d1420;border:1px solid var(--line2);border-radius:6px;color:var(--tx);padding:7px 9px;font-size:11px;outline:none}
+.winput:focus{border-color:#2563eb}
+.wbtn{background:#1d4ed8;color:#fff;border:0;border-radius:6px;padding:7px 12px;font:600 11px var(--sans);cursor:pointer}
+.wbtn.ghost{background:transparent;color:var(--tx2);border:1px solid var(--line2);padding:3px 9px;font-size:10px}
+.wlink{text-decoration:none}
+.plist{max-height:168px;overflow:auto;margin-top:4px}
+.prow{padding:5px 0;border-bottom:1px solid #121a26}
+.pt1,.pt2{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ptitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.pt2{font-size:10px;color:var(--dim);margin-top:1px}
+.alist{margin-top:4px}
+.arow{display:grid;grid-template-columns:30px auto 1fr auto;gap:8px;font-size:10px;padding:3px 0;border-bottom:1px solid #121a26}
+.atitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a-wallet{grid-row:1/3!important}
+.a-bow{grid-column:4/7!important;grid-row:2!important}
+.a-ask{grid-column:7/10!important;grid-row:2!important}
+@media (max-width:1100px){.a-bow,.a-ask{grid-column:auto!important}.a-wallet{grid-row:auto!important}}
+.pnl.tx{color:var(--tx);text-shadow:none}
