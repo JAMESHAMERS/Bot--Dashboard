@@ -1,4 +1,9 @@
 /* Execution Terminal — live market data (Binance · Coinbase · Polymarket) · vanilla JS + Canvas */
+window.addEventListener('error', e => {   // hiện lỗi trên trang để dễ chẩn đoán
+  let b = document.getElementById('errBar');
+  if (!b) { b = document.createElement('div'); b.id = 'errBar'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:40px;z-index:99;background:#3b0d14;color:#fecdd3;border:1px solid #7f1d1d;border-radius:6px;padding:8px 10px;font:11px monospace'; document.body.appendChild(b); }
+  b.textContent = 'Script error: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')';
+});
 (() => {
 'use strict';
 
@@ -7,7 +12,7 @@ const CONFIG = {
   brand: 'HELIX',
   product: 'Execution Terminal',
   subtitle: 'Crypto 5M Up / Down · Binance · Coinbase · Polymarket',
-  version: 'v3.0.0',
+  version: 'v3.1.0',
   assets: ['BTC', 'ETH', 'SOL', 'XRP'],
   focus: 'BTC',     // thị trường hiển thị chi tiết
   proxy: 'https://pm-proxy.1996manhcuong1996.workers.dev',   // URL Cloudflare Worker (xem proxy/worker.js) — cần cho Polymarket Gamma/Data API
