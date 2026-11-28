@@ -1,10 +1,19 @@
-/* Prediction Market Bot Dashboard — simulated data, vanilla JS + Canvas */
+/* Execution Terminal — vanilla JS + Canvas */
 (() => {
 'use strict';
+/* ===== CONFIG — đổi tên / chế độ dữ liệu tại đây ===== */
+const CONFIG = {
+  brand: 'HELIX',
+  product: 'Execution Terminal',
+  subtitle: 'Crypto 5M · Up / Down · Directional + Dynamic Hedge · Buy-only',
+  account: '0x7a3f···c91e',
+  version: 'v2.4.1',
+  dataMode: 'demo'   // 'demo' = số mô phỏng · 'live' = khi đã nối dữ liệu thật
+};
 const $ = id => document.getElementById(id);
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
-const C = { grid:'#121b28', grid2:'#1b2637', tx:'#c9d4e2', dim:'#5d6b7e', g:'#2ee59d', r:'#f0434b',
-  y:'#f5c542', c:'#7dd3fc', b:'#3b82f6', p:'#a78bfa', w:'#e5edf7', o:'#fb923c' };
+const C = { grid:'#111926', grid2:'#1a2434', tx:'#d7dfea', dim:'#5f6c7e', g:'#34d399', r:'#f43f5e',
+  y:'#fbbf24', c:'#38bdf8', b:'#3b82f6', p:'#a78bfa', w:'#e2e8f0', o:'#fb923c' };
 const rnd = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(rnd(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -13,7 +22,14 @@ const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v)
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const fmt = (n, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const MKTS = ['BTC', 'ETH', 'SOL', 'XRP'];
-const FONT = "9px 'JetBrains Mono', monospace";
+const FONT = "9.5px 'JetBrains Mono', monospace";
+document.title = `${CONFIG.brand} · ${CONFIG.product}`;
+$('brandName').textContent = CONFIG.brand; $('brandProduct').textContent = CONFIG.product;
+$('brandSub').textContent = CONFIG.subtitle; $('acct').textContent = CONFIG.account; $('sbVer').textContent = CONFIG.version;
+const live = CONFIG.dataMode === 'live';
+$('modePill').textContent = live ? 'LIVE' : 'DEMO FEED'; $('modePill').className = 'pill ' + (live ? 'live' : 'demo');
+$('sbMode').textContent = live ? 'live' : 'simulated';
+const T0 = Date.now();
 
 function ctx(c) {
   const r = c.getBoundingClientRect();
@@ -57,32 +73,33 @@ function header() {
   $('wTrades').textContent = fmt(S.trades, 1);
   $('wWin').textContent = fmt(S.win, 1) + '%';
   $('wVwap').textContent = '$' + S.vwap.toFixed(4);
-  $('wMinv').textContent = fmt(S.matched) + '%';
+  $('wMinv').textContent = fmt(S.matched) + '%'; $('wBar').style.width = S.matched + '%';
   $('oEdge').textContent = (S.edge >= 0 ? '+' : '') + S.edge.toFixed(2) + '¢ ' + (S.edge >= 0 ? 'UP' : 'DN');
-  $('oEdge').className = 'v ' + (S.edge >= 0 ? 'g' : 'r');
+  $('oEdge').className = 'v num ' + (S.edge >= 0 ? 'g' : 'r');
   $('oMatch').textContent = fmt(S.matched) + '%';
   $('oImb').textContent = fmt(S.imb) + '%';
   $('oTr').textContent = fmt(S.trades, 1);
-  $('fMin').textContent = (S.trades / 60).toFixed(2) + '/MIN';
-  $('fHr').textContent = fmt(S.trades, 1) + '/HR';
+  $('fMin').textContent = (S.trades / 60).toFixed(2);
+  $('fHr').textContent = fmt(S.trades, 1);
   $('fGap').textContent = '+' + S.gap.toFixed(1) + 's';
   $('fImb').textContent = fmt(S.imb) + '%';
   $('fVwap').textContent = '$' + S.vwap.toFixed(4);
   $('pNet').textContent = (S.net < 0 ? 'DOWN $' : 'UP $') + fmt(Math.abs(S.net));
-  $('pNet').className = 'big ' + (S.net < 0 ? 'r' : 'g');
+  $('pNet').className = 'big num ' + (S.net < 0 ? 'r' : 'g');
+  const up = Math.floor((Date.now() - T0) / 1000);
+  $('sbUp').textContent = [up / 3600, up / 60 % 60, up % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':');
+  $('sbLat').textContent = ri(14, 38) + ' ms'; $('sbMsg').textContent = ri(180, 420);
   $('pBtc').textContent = '$' + fmt(S.btcPos);
   $('pImb').textContent = fmt(S.imb) + '%';
   $('pM').textContent = fmt(S.matched) + '%';
   $('pV').textContent = '$' + S.vwap.toFixed(4);
 }
 (function tickers() {
-  const top = ['DYNAMIC HEDGE', 'ETH 5M · DOWN @ $0.750', 'UP + DOWN SHARES MATCHED', 'ADD ON EDGE',
-    'ETH 5M · DOWN 0.750 → 0.850', 'SAME SIDE STILL CHEAP · NO SELL', 'FLIP TO OPPOSITE SIDE',
-    'BTC 5M · UP @ $0.37', 'SOL 5M · EDGE HOLDS +2.4¢', 'XRP 5M · FAIR P > ASK · BUY'].join('  ·  ');
-  const bot = ['BOTH-SIDED MARKETS = 90%', '2ND SIDE MEDIAN +52.5S', 'MEAN +66S', 'BOTH SIDES WITHIN 5S 1.4%',
-    '15S 8%', '30S 28%', 'NOT SIMULTANEOUS ARB', 'SIMULATED DATA · DEMO ONLY'].join('  ·  ');
-  $('tickerText').textContent = (top + '  ·  ').repeat(2);
-  $('tickerBottom').textContent = (bot + '  ·  ').repeat(2);
+  const items = ['ETH 5M · DOWN @ 0.750', 'UP + DOWN SHARES MATCHED', 'ADD ON EDGE', 'ETH 5M · DOWN 0.750 → 0.850',
+    'SAME SIDE STILL CHEAP · HOLD', 'FLIP TO OPPOSITE SIDE', 'BTC 5M · UP @ 0.37', 'SOL 5M · EDGE +2.4¢',
+    'XRP 5M · FAIR > ASK · BUY', '2ND SIDE MEDIAN +52.5s', 'BOTH-SIDED MARKETS 90%'];
+  const html = items.join('<em>·</em>') + '<em>·</em>';
+  $('tickerText').innerHTML = html + html;
 })();
 
 /* ---------------- OSCILLATOR ---------------- */
@@ -97,7 +114,7 @@ function drawOsc() {
   plot(x, osA, 0, 4, w, topH - 4, mn, mx, C.y, 1.5);
   // edge area
   const zero = botY + botH / 2, m = Math.max(4, ...osE.map(Math.abs)), sc = botH / 2 / m, sx = w / (N_OSC - 1);
-  x.fillStyle = '#0c1a14'; x.fillRect(0, botY, w, botH);
+  x.fillStyle = '#0a1310'; x.fillRect(0, botY, w, botH);
   for (let i = 0; i < N_OSC; i++) {
     const v = osE[i], X = i * sx, Y = zero - v * sc;
     x.fillStyle = v >= 0 ? 'rgba(46,229,157,.55)' : 'rgba(240,67,75,.6)';
@@ -108,10 +125,10 @@ function drawOsc() {
     const v = osE[i]; if (Math.abs(v) < m * .25) continue;
     x.beginPath(); x.arc(i * sx, zero - v * sc, 2.6, 0, 7); x.fillStyle = C.o; x.fill(); x.strokeStyle = '#000'; x.lineWidth = 1; x.stroke();
   }
-  x.fillStyle = C.g; x.fillText('▲ UP CHEAP', 4, botY + 10);
-  x.fillStyle = C.dim; x.fillText('← 5 MIN AGO', 2, h - 2);
-  const t = 'NOW · ETH 5M'; x.fillText(t, w - x.measureText(t).width - 2, h - 2);
-  x.fillStyle = C.w; x.fillText('NEXT 5M', w * .42, topH + 2);
+  x.fillStyle = C.g; x.fillText('UP CHEAP', 6, botY + 11);
+  x.fillStyle = C.dim; x.fillText('−5m', 2, h - 2);
+  const t = 'now'; x.fillText(t, w - x.measureText(t).width - 2, h - 2);
+  x.fillStyle = C.dim; x.fillText('model', 6, 12); x.fillStyle = C.y; x.fillRect(42, 8, 10, 2);
 }
 
 /* ---------------- FILL HEATMAP ---------------- */
@@ -121,7 +138,7 @@ function heatVal() { const r = Math.random(); return r < .38 ? 0 : r < .62 ? 1 :
 function drawHeat() {
   const { x, w, h } = ctx($('cHeat'));
   const lw = 46, cw = (w - lw) / HCOLS, ch = h / HROWS.length;
-  const cols = ['#161e2b', '#4b5565', '#c2cad6', C.y];
+  const cols = ['#121a26', '#2c3a4f', '#6b7f99', C.y];
   HROWS.forEach((name, r) => {
     x.fillStyle = C.dim; x.fillText(name, 0, r * ch + ch / 2 + 3);
     heat[r].forEach((v, c) => {
@@ -140,17 +157,16 @@ function drawBow() {
   gridLines(x, w, h, 8, 4);
   const cx = w / 2, cy = h / 2, bw = w * .18, inv = S.matched / 100;
   // left wing (UP)
-  x.fillStyle = 'rgba(240,67,75,.25)'; x.strokeStyle = C.r; x.lineWidth = 1.2;
+  x.fillStyle = 'rgba(244,63,94,.16)'; x.strokeStyle = 'rgba(244,63,94,.7)'; x.lineWidth = 1.2;
   x.beginPath(); x.moveTo(cx - bw, cy - h * .18); x.lineTo(w * .06, cy - h * .06); x.lineTo(w * .06, cy + h * .06); x.lineTo(cx - bw, cy + h * .18); x.closePath(); x.fill(); x.stroke();
   x.beginPath(); x.moveTo(cx + bw, cy - h * .18); x.lineTo(w * .94, cy - h * .06); x.lineTo(w * .94, cy + h * .06); x.lineTo(cx + bw, cy + h * .18); x.closePath(); x.fill(); x.stroke();
   // matched body
   const bh = h * .7 * inv + h * .1;
   const g = x.createLinearGradient(0, cy - bh / 2, 0, cy + bh / 2);
-  g.addColorStop(0, '#1d4ed8'); g.addColorStop(1, '#0b2a6b');
+  g.addColorStop(0, '#1e40af'); g.addColorStop(1, '#0c1f4d');
   x.fillStyle = g; x.fillRect(cx - bw, cy - bh / 2, bw * 2, bh);
-  x.strokeStyle = '#60a5fa'; x.strokeRect(cx - bw + .5, cy - bh / 2 + .5, bw * 2 - 1, bh - 1);
-  x.fillStyle = C.dim; x.fillText('IF UP', 4, 10); x.fillText('IF DN', w - 34, 10);
-  x.fillText('SIDE + MATCHED', 4, h - 3);
+  x.strokeStyle = '#3b82f6'; x.strokeRect(cx - bw + .5, cy - bh / 2 + .5, bw * 2 - 1, bh - 1);
+  x.fillStyle = C.dim; x.fillText('UP', 6, 12); x.fillText('DOWN', w - 30, 12);
 }
 
 /* ---------------- ASK CURVE ---------------- */
@@ -173,12 +189,12 @@ function drawAsk() {
   x.fillStyle = '#fff'; x.beginPath(); x.arc(X, Y, 3, 0, 7); x.fill();
   // inline mini table
   const tx = L + pw * .12, ty = 14;
-  x.fillStyle = 'rgba(8,13,21,.9)'; x.fillRect(tx, ty, 170, 44); x.strokeStyle = C.grid2; x.strokeRect(tx + .5, ty + .5, 170, 44);
-  x.fillStyle = C.dim; x.fillText('SAME $0.72 · EARLY · NOW · LATE', tx + 5, ty + 11);
+  x.fillStyle = 'rgba(11,16,24,.94)'; x.fillRect(tx, ty, 176, 44); x.strokeStyle = C.grid2; x.strokeRect(tx + .5, ty + .5, 176, 44);
+  x.fillStyle = C.dim; x.fillText('$0.72 ORDER · DEPTH', tx + 6, ty + 11);
   const rows = [['EARLY DEPTH', '31 SH', '+0.0%'], ['▸ NOW · $' + Math.round(200 + q * 300) + 'K', Math.round(4 + q * 6) + ' SH', '+' + (q * 2).toFixed(1) + '%'], ['LATE DEPTH', '1 SH', '+0.0%']];
   rows.forEach((r, i) => { x.fillStyle = i === 1 ? C.w : C.dim; x.fillText(r[0], tx + 5, ty + 22 + i * 9); x.fillText(r[1], tx + 98, ty + 22 + i * 9); x.fillStyle = C.r; x.fillText(r[2], tx + 135, ty + 22 + i * 9); });
   $('aPrice').textContent = (p(q) * 100 / 1.9 + 4).toFixed(1) + '¢';
-  $('aFoot').textContent = `IF BOUGHT NOW $0.72 AT $${Math.round(200 + q * 300)}.4K IN → ${Math.round(4 + q * 6)} SHARES · AVG ${(16 + q * 6).toFixed(1)}¢ · PRICE +${(q * 2).toFixed(1)}%`;
+  $('aFoot').textContent = `Buy now $0.72 AT $${Math.round(200 + q * 300)}.4K IN → ${Math.round(4 + q * 6)} SHARES · AVG ${(16 + q * 6).toFixed(1)}¢ · PRICE +${(q * 2).toFixed(1)}%`;
 }
 
 /* ---------------- TORUS ---------------- */
@@ -187,7 +203,7 @@ function buildTorus(sz) {
   const oc = document.createElement('canvas'); oc.width = oc.height = Math.round(sz * DPR);
   const x = oc.getContext('2d'); x.scale(DPR, DPR); x.globalCompositeOperation = 'lighter';
   const cx = sz / 2, cy = sz / 2, R = sz * .39, hx = cx + R * .22, hy = cy + R * .14;
-  const tints = ['190,228,255', '150,205,240', '235,243,255', '120,190,230'];
+  const tints = ['170,215,250', '130,190,235', '215,230,250', '100,170,225'];
   const strands = sz < 420 ? 700 : 1200;
   pulses = [];
   for (let i = 0; i < strands; i++) {
@@ -227,8 +243,6 @@ function drawTorus(t) {
   // axes
   x.strokeStyle = '#162131'; x.setLineDash([2, 4]); x.beginPath();
   x.moveTo(0, cy + .5); x.lineTo(w, cy + .5); x.moveTo(cx + .5, 0); x.lineTo(cx + .5, h); x.stroke(); x.setLineDash([]);
-  x.fillStyle = C.dim; x.fillText('0 DEG', 6, cy - 4); x.fillText('85 DEG', cx - R * .9, cy - R * .55);
-  x.fillText('250 DEG', cx - R * .95, cy + R * .6); x.fillText('330 DEG', cx - R * .6, cy + R * 1.05);
   const spin = t * .00025, sxs = .96 + .04 * Math.cos(spin * 3);
   $('tSpin').textContent = ((spin * 57.3) % 360).toFixed(1);
   x.save(); x.translate(cx, cy); x.scale(sxs, 1); x.rotate(Math.sin(spin) * .05);
@@ -243,11 +257,6 @@ function drawTorus(t) {
     x.fillStyle = 'rgba(235,245,255,.9)'; x.beginPath(); x.arc(gx, gy, 1.2, 0, 7); x.fill();
   });
   x.restore();
-  // connector line to trades
-  const a = -0.35 + Math.sin(t * .0007) * .05, sx0 = cx + Math.cos(a) * R * sxs, sy0 = cy + Math.sin(a) * R;
-  x.strokeStyle = 'rgba(245,197,66,.75)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(sx0, sy0);
-  x.bezierCurveTo(sx0 + 40, sy0 - 40, w - 30, 40, w, 20); x.stroke();
-  x.fillStyle = C.y; x.beginPath(); x.arc(sx0, sy0, 3, 0, 7); x.fill();
 }
 
 /* ---------------- LIVE TRADES ---------------- */
@@ -264,11 +273,11 @@ function newTrade(schedule = true) {
   const vw = rnd(.9, 1.04).toFixed(3), now = new Date().toISOString().substr(11, 8);
   const el = document.createElement('div');
   el.className = `trade ${up ? 'up' : 'dn'} ${kind === 'HEDGE' ? 'hedge' : ''} new`;
-  el.innerHTML = `<div class="l1"><span class="side-tag">BUY ${side}</span><span>${m} 5M · #${S.id}</span>
-    <span class="px">@ ${price.toFixed(2)} · ${sh} SH · $${(price * sh).toFixed(2)}</span><span class="kt">${kind}</span></div>
-    <div class="l2"><span>${notes[kind](side)}</span><span>UP ${ri(0, 160)} / DN ${ri(0, 160)} · VWAP ${vw}</span><span>${now} UTC</span></div>`;
+  el.innerHTML = `<div class="l1"><span class="side-tag">BUY ${side}</span><span class="mk">${m} 5M · #${S.id}</span>
+    <span class="px">${price.toFixed(2)} × ${sh} · $${(price * sh).toFixed(2)}</span><span class="kt">${kind}</span></div>
+    <div class="l2"><span>${notes[kind](side)}</span><span>U ${ri(0, 160)} / D ${ri(0, 160)} · vwap ${vw}</span><span>${now}</span></div>`;
   const box = $('trades'); box.prepend(el);
-  while (box.children.length > 6) box.lastChild.remove();
+  while (box.children.length > 7) box.lastChild.remove();
   // stats drift
   S.pnl += rnd(-4, 11); S.trades = clamp(S.trades + rnd(-.4, .5), 120, 180);
   S.win = clamp(S.win + rnd(-.15, .15), 38, 48); S.vwap = clamp(S.vwap + rnd(-.002, .002), .92, .97);
@@ -276,8 +285,8 @@ function newTrade(schedule = true) {
   S.gap = clamp(S.gap + rnd(-1, 1), 40, 70); S.net += rnd(-20, 20); S.btcPos = clamp(S.btcPos + rnd(-8, 8), 200, 600);
   addTrace(kind === 'HEDGE' ? ['flip', `BUY ${up ? 'DN' : 'UP'} @ .${ri(40, 60)}; keep ${side}`, 'flip']
     : ['order', `BUY ${side} @ ${price.toFixed(2)} · ${m} 5M`, '']);
-  $('tSig').innerHTML = `SIGNAL #${S.id} | ${m} 5M | ${side} CHEAP +${rnd(1, 4).toFixed(1)}¢ | T-${ri(30, 290)}S<br><span class="dim">INVENTORY UP ${S.up % 99} · DN ${S.dn % 99} SH | MATCHED ${Math.min(S.up, S.dn) % 99} | HOLD · NO SELL</span>`;
-  const fu = rnd(.4, .7); $('tScan').innerHTML = `[FAIR-P SCAN · ${m} 5M]<br>UP FAIR ${fu.toFixed(2)} &gt; ASK ${(fu - rnd(.01, .04)).toFixed(2)} (+${rnd(1, 4).toFixed(1)}¢)`;
+  $('tSig').innerHTML = `<span class="hl">SIGNAL #${S.id}</span> · ${m} 5M · ${side} cheap +${rnd(1, 4).toFixed(1)}¢ · T-${ri(30, 290)}s<br><span class="dim">inventory U ${S.up % 99} / D ${S.dn % 99} · matched ${Math.min(S.up, S.dn) % 99} · hold</span>`;
+  const fu = rnd(.4, .7); $('tScan').innerHTML = `${m} 5M · fair ${fu.toFixed(2)} &gt; ask ${(fu - rnd(.01, .04)).toFixed(2)} <span class="g">+${rnd(1, 4).toFixed(1)}¢</span>`;
   if (schedule) setTimeout(newTrade, rnd(1200, 3200));
 }
 
@@ -466,19 +475,19 @@ function drawKalman() {
 function drawPhase(t) {
   const { x, w, h } = ctx($('cPhase'));
   const cx = w / 2, cy = h / 2;
-  x.strokeStyle = '#1b2637'; x.strokeRect(.5, .5, w - 1, h - 1);
+  x.strokeStyle = C.grid2;
   x.beginPath(); x.moveTo(0, cy + .5); x.lineTo(w, cy + .5); x.moveTo(cx + .5, 0); x.lineTo(cx + .5, h); x.stroke();
   const rot = Math.sin(t * .0004) * .08, L = Math.max(w, h);
   for (let i = -4; i <= 4; i++) {
     const a = rot + i * .07, dir = 1;
-    x.strokeStyle = `rgba(245,197,66,${.75 - Math.abs(i) * .12})`; x.lineWidth = 1; x.setLineDash([5, 4]);
+    x.strokeStyle = `rgba(251,191,36,${.6 - Math.abs(i) * .1})`; x.lineWidth = 1; x.setLineDash([5, 4]);
     x.lineDashOffset = -t * .02;
     x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * L * dir, cy + Math.sin(a) * L); x.stroke();
     x.strokeStyle = `rgba(200,210,225,${.35 - Math.abs(i) * .06})`;
     x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx - Math.cos(a) * L, cy - Math.sin(a) * L); x.stroke();
   }
   x.setLineDash([]);
-  x.fillStyle = 'rgba(245,197,66,.06)'; x.beginPath(); x.moveTo(cx, cy);
+  x.fillStyle = 'rgba(251,191,36,.05)'; x.beginPath(); x.moveTo(cx, cy);
   x.lineTo(w, cy + Math.tan(rot - .3) * cx); x.lineTo(w, cy + Math.tan(rot + .3) * cx); x.closePath(); x.fill();
   // assets
   const pts = [['BTC', -.55, -.08], ['ETH', -.25, .06], ['ETH', .3, .1], ['BTC', .82, .55]];
@@ -487,7 +496,7 @@ function drawPhase(t) {
     x.fillStyle = i % 2 ? C.c : C.w; x.beginPath(); x.arc(X, Y, 2.4, 0, 7); x.fill();
     x.fillStyle = C.dim; x.fillText(n, X + 4, Y - 4);
   });
-  x.fillStyle = C.tx; x.fillText('↑ long UP', 6, 12); x.fillText('↓ long DOWN', 6, h - 5);
+  x.fillStyle = C.dim; x.fillText('LONG UP', 6, 13); x.fillText('LONG DOWN', 6, h - 6);
   x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy, 2.5, 0, 7); x.fill();
 }
 

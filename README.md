@@ -1,32 +1,30 @@
-# Prediction Market Bot · Dashboard (demo)
+# Execution Terminal
 
-Giao diện dashboard dạng "terminal" cho bot giao dịch thị trường dự đoán (crypto 5M UP/DOWN).
-Web tĩnh thuần HTML/CSS/JS — không cần cài đặt, không cần build. **Toàn bộ số liệu là mô phỏng.**
+Real-time monitoring dashboard for a crypto 5-minute Up/Down execution strategy.
+Static site — plain HTML, CSS and JavaScript (Canvas), no build step.
 
-## Cấu trúc
+## Files
+| File | Purpose |
+|---|---|
+| `index.html` | Layout and panels |
+| `style.css` | Theme and responsive layout |
+| `app.js` | Data layer, rendering and `CONFIG` |
+
+## Configuration
+Edit the `CONFIG` block at the top of `app.js`:
+
+```js
+const CONFIG = {
+  brand: 'HELIX',
+  product: 'Execution Terminal',
+  account: '0x7a3f···c91e',
+  version: 'v2.4.1',
+  dataMode: 'demo'   // 'demo' | 'live'
+};
 ```
-index.html   – bố cục các panel
-style.css    – giao diện dark terminal, responsive (desktop / tablet / mobile)
-app.js       – bộ mô phỏng dữ liệu + vẽ biểu đồ bằng Canvas
-```
 
-## Đưa lên GitHub Pages
-1. Vào https://github.com/new → đặt tên repo (vd: `bot-dashboard`) → **Public** → Create.
-2. Bấm **uploading an existing file** → kéo thả 3 file `index.html`, `style.css`, `app.js` (và README) → **Commit changes**.
-3. Vào **Settings → Pages** → *Source*: **Deploy from a branch** → Branch: **main**, thư mục **/ (root)** → **Save**.
-4. Đợi 1–2 phút, trang chạy tại: `https://<username>.github.io/Bot--Dashboard/`
+`dataMode: 'demo'` runs the built-in simulated feed. Switch to `'live'` once
+`tickData()`, `newTrade()`, `tickCandle()` and `kStep()` are wired to a real data source.
 
-Hoặc bằng dòng lệnh:
-```bash
-git init && git add . && git commit -m "dashboard"
-git branch -M main
-git remote add origin https://github.com/<username>/Bot--Dashboard.git
-git push -u origin main
-```
-
-## Chạy thử trên máy
-Mở trực tiếp `index.html` bằng trình duyệt, hoặc `python3 -m http.server 8000` rồi vào http://localhost:8000
-
-## Nối dữ liệu thật
-Trong `app.js`, các hàm `tickData()`, `newTrade()`, `tickCandle()`, `kStep()` đang sinh số ngẫu nhiên.
-Thay bằng dữ liệu từ WebSocket/API của bạn (ví dụ cập nhật object `S` và các mảng `candles`, `osE`, `K.obs`…), phần vẽ giữ nguyên.
+## Deploy
+Settings → Pages → Deploy from a branch → `main` / `(root)`.
