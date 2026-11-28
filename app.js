@@ -12,7 +12,7 @@ const CONFIG = {
   brand: 'HELIX',
   product: 'Execution Terminal',
   subtitle: 'Crypto 5M Up / Down · Binance · Coinbase · Polymarket',
-  version: 'v3.1.0',
+  version: 'v3.2.0',
   assets: ['BTC', 'ETH', 'SOL', 'XRP'],
   focus: 'BTC',     // thị trường hiển thị chi tiết
   proxy: 'https://pm-proxy.1996manhcuong1996.workers.dev',   // URL Cloudflare Worker (xem proxy/worker.js) — cần cho Polymarket Gamma/Data API
@@ -275,6 +275,10 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch { return null
 const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { } };
 if (!CONFIG.wallet) CONFIG.wallet = lsGet(WKEY) || '';
 let acctTimer = null;
+const MKEY = 'helix.manual';
+let MANUAL = (() => { try { return JSON.parse(lsGet(MKEY) || 'null'); } catch { return null; } })();
+let acctMode = MANUAL ? 'manual' : 'wallet', editManual = false;
+function saveManual(v) { MANUAL = v; lsSet(MKEY, v ? JSON.stringify(v) : ''); editManual = false; renderAccount(); }
 function setWallet(addr) {
   CONFIG.wallet = addr || ''; lsSet(WKEY, CONFIG.wallet); ST.acct = null; clearInterval(acctTimer);
   renderAccount();
@@ -303,12 +307,15 @@ async function loadAccount() {
 }
 function renderAccount() {
   const body = $('acctBody'), st = $('acctState');
+  if (!CONFIG.wallet && acctMode === 'manual') { renderManual(body, st); return; }
   if (!CONFIG.wallet) {
     st.innerHTML = '<i class="dot"></i>Not connected';
     body.innerHTML = `<div class="emptyb"><div class="tx">Connect a Polymarket wallet</div>
       <div class="dim small mt4">Paste your Polymarket address (polymarket.com → Profile → copy address). Read-only · stored only in this browser.</div>
       <div class="wform mt8"><input id="wIn" class="winput mono" placeholder="0x…" autocomplete="off" spellcheck="false"><button id="wBtn" class="wbtn">Connect</button></div>
-      <div class="small r mt4" id="wErr"></div></div>`;
+      <div class="small r mt4" id="wErr"></div>
+      <div class="mt12"><button class="wbtn ghost" id="wMan">Enter values manually</button></div></div>`;
+    $('wMan').onclick = () => { acctMode = 'manual'; editManual = !MANUAL; renderAccount(); };
     const go = () => { const v = $('wIn').value.trim(); if (isAddr(v)) setWallet(v); else $('wErr').textContent = 'Invalid address (0x + 40 hex characters)'; };
     $('wBtn').onclick = go; $('wIn').onkeydown = e => { if (e.key === 'Enter') go(); };
     return;
@@ -338,6 +345,44 @@ function renderAccount() {
     <div class="k mt12">Open positions</div><div class="plist">${pos}</div>
     <div class="k mt12">Recent activity</div><div class="alist">${acts}</div>`;
   bind();
+}
+
+function renderManual(body, st) {
+  const M = MANUAL || {};
+  if (editManual || !MANUAL) {
+    st.innerHTML = '<i class="dot y"></i>Manual entry';
+    const f = (id, label, ph) => `<label class="mf"><span class="k">${label}</span><input id="${id}" class="winput mono" inputmode="decimal" placeholder="${ph}" value="${M[id] ?? ''}"></label>`;
+    body.innerHTML = `<div class="dim small">Values are entered by hand and stored only in this browser.</div>
+      <div class="mgrid mt8">${f('value', 'Portfolio value ($)', '0.00')}${f('capital', 'Capital / cost basis ($)', '0.00')}
+      ${f('realized', 'Realized PnL ($)', '0.00')}${f('unrealized', 'Unrealized PnL ($)', '0.00')}${f('positions', 'Open positions', '0')}${f('label', 'Account label', 'Main')}</div>
+      <div class="row mt8"><button class="wbtn" id="mSave">Save</button><button class="wbtn ghost" id="mCancel">${MANUAL ? 'Cancel' : 'Back'}</button></div>
+      <div class="small r mt4" id="mErr"></div>`;
+    $('mSave').onclick = () => {
+      const v = {}; let bad = false;
+      ['value', 'capital', 'realized', 'unrealized', 'positions'].forEach(k => { const t = $(k).value.replace(/[$,\s]/g, ''); if (t === '') return; const n = +t; if (isNaN(n)) bad = true; else v[k] = n; });
+      if (bad) { $('mErr').textContent = 'Please enter numbers only'; return; }
+      v.label = $('label').value.trim().slice(0, 24); v.t = Date.now(); saveManual(v);
+    };
+    $('mCancel').onclick = () => { if (MANUAL) { editManual = false; } else { acctMode = 'wallet'; } renderAccount(); };
+    return;
+  }
+  st.innerHTML = '<i class="dot y"></i>Manual';
+  const pc = v => v == null ? '—' : `<span class="${v >= 0 ? 'g' : 'r'}">${(v >= 0 ? '+' : '') + usd(v)}</span>`;
+  const tot = (M.realized ?? 0) + (M.unrealized ?? 0), roi = M.capital ? tot / M.capital * 100 : null;
+  body.innerHTML = `<div class="row sb"><span class="row"><span class="dim small">${esc(M.label || 'Account')}</span><span class="chip man">MANUAL</span></span>
+      <span class="row"><button class="wbtn ghost" id="mEdit">Edit</button><button class="wbtn ghost" id="mClr">Clear</button></span></div>
+    <div class="k mt12">Portfolio value</div><div class="pnl num tx">${M.value == null ? '—' : usd(M.value)}</div>
+    <div class="kv3 mt4"><div><div class="k">Realized</div><div class="v num">${pc(M.realized)}</div></div>
+      <div><div class="k">Unrealized</div><div class="v num">${pc(M.unrealized)}</div></div>
+      <div><div class="k">Open pos.</div><div class="v num">${M.positions ?? '—'}</div></div></div>
+    <div class="kvlist mt8"><div><span>Capital / cost basis</span><b class="num">${M.capital == null ? '—' : usd(M.capital)}</b></div>
+      <div><span>Total PnL</span><b class="num">${pc(tot)}</b></div>
+      <div><span>Return on capital</span><b class="num ${roi == null ? '' : roi >= 0 ? 'g' : 'r'}">${roi == null ? '—' : (roi >= 0 ? '+' : '') + roi.toFixed(2) + '%'}</b></div></div>
+    <div class="dim small mt8">Manually entered · updated ${new Date(M.t).toISOString().slice(0, 16).replace('T', ' ')} UTC</div>
+    <div class="mt8"><button class="wbtn ghost" id="mWal">Connect wallet instead</button></div>`;
+  $('mEdit').onclick = () => { editManual = true; renderAccount(); };
+  $('mClr').onclick = () => { saveManual(null); acctMode = 'wallet'; renderAccount(); };
+  $('mWal').onclick = () => { acctMode = 'wallet'; renderAccount(); };
 }
 
 /* ===================== RENDER: HEADER / STATUS ===================== */

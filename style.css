@@ -212,3 +212,7 @@ canvas{display:block;width:100%}
 .a-ask{grid-column:7/10!important;grid-row:2!important}
 @media (max-width:1100px){.a-bow,.a-ask{grid-column:auto!important}.a-wallet{grid-row:auto!important}}
 .pnl.tx{color:var(--tx);text-shadow:none}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mf{display:flex;flex-direction:column;gap:3px}
+.chip.man{color:var(--y);border-color:#4a3a0c;background:#1f1806}
+.kvlist b span.g{color:var(--g)}.kvlist b span.r{color:var(--r)}
