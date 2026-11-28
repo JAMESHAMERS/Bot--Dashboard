@@ -13,7 +13,6 @@
 </head>
 <body>
 
-<!-- ============ HEADER ============ -->
 <header class="topbar">
   <div class="brand">
     <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
@@ -22,138 +21,128 @@
     </svg>
     <div>
       <div class="title"><span id="brandName">HELIX</span><span class="sep">/</span><span class="prod" id="brandProduct">Execution Terminal</span></div>
-      <div class="sub" id="brandSub">Crypto 5M · Up / Down · Directional + Dynamic Hedge · Buy-only</div>
+      <div class="sub" id="brandSub"></div>
     </div>
   </div>
   <div class="hstats">
-    <div class="hs"><div class="k">BTC Spot</div><div class="v num" id="hBtc">$58,777</div></div>
-    <div class="hs"><div class="k">Matched</div><div class="v num" id="hMatched">60.03%</div></div>
-    <div class="hs"><div class="k">Fair Up</div><div class="v num" id="hFair">35¢</div></div>
-    <div class="hs"><div class="k">Imbalance</div><div class="v num" id="hImb">39.97%</div></div>
-    <div class="hs"><div class="k">Both-sided</div><div class="v num">90.0%</div></div>
-    <div class="hs clock"><div class="k"><span class="pill" id="modePill">DEMO FEED</span></div><div class="v num" id="hClock">00:00:00 UTC</div></div>
+    <div class="hs"><div class="k"><span class="fa">BTC</span> · Binance</div><div class="v num" id="hSpot">—</div></div>
+    <div class="hs"><div class="k">Basis vs Coinbase</div><div class="v num" id="hBasis">—</div></div>
+    <div class="hs"><div class="k">Up bid / ask</div><div class="v num" id="hBook">—</div></div>
+    <div class="hs"><div class="k">Fair Up · model</div><div class="v num" id="hFair">—</div></div>
+    <div class="hs"><div class="k">Best edge</div><div class="v num" id="hEdge">—</div></div>
+    <div class="hs"><div class="k">Window</div><div class="v num" id="hWin">—</div></div>
+    <div class="hs clock"><div class="k"><span class="pill" id="modePill">CONNECTING</span></div><div class="v num" id="hClock">00:00:00 UTC</div></div>
   </div>
 </header>
 
 <div class="ticker">
-  <span class="live"><i class="dot"></i>Event stream</span>
-  <div class="track"><div id="tickerText"></div></div>
+  <span class="live"><i class="dot" id="tickDot"></i>Market tape</span>
+  <div class="track"><div id="tickerText">Waiting for trades…</div></div>
 </div>
 
 <main class="grid">
 
   <section class="panel a-wallet">
-    <div class="ph"><span class="pt">Account</span><span class="pm"><i class="dot g"></i>Active</span></div>
-    <div class="pb">
-      <div class="row sb"><span class="dim mono small" id="acct">0x7a3f···c91e</span><span class="chip">Primary</span></div>
-      <div class="k mt12">All-time PnL</div>
-      <div class="pnl num" id="pnl">+$284,657.66</div>
-      <div class="dim small">Avg fill <b class="tx num">$23.63</b> · Median <b class="tx num">$7.28</b></div>
-      <div class="kv3 mt12">
-        <div><div class="k">Trades / hr</div><div class="v num" id="wTrades">148.0</div></div>
-        <div><div class="k">Win rate</div><div class="v num" id="wWin">42.6%</div></div>
-        <div><div class="k">VWAP U+D</div><div class="v num" id="wVwap">$0.9442</div></div>
-      </div>
-      <div class="meter mt12"><div class="k row sb"><span>Matched inventory</span><span class="y num" id="wMinv">59.99%</span></div><div class="track2"><div class="fillbar" id="wBar"></div></div></div>
-    </div>
+    <div class="ph"><span class="pt">Account</span><span class="pm" id="acctState"><i class="dot"></i>Not connected</span></div>
+    <div class="pb" id="acctBody"></div>
   </section>
 
   <section class="panel a-osc">
-    <div class="ph"><span class="pt">Model–Book Edge</span><span class="pm mono">ETH 5M · T-241s</span></div>
+    <div class="ph"><span class="pt">Model–Book Edge · <span class="fa">BTC</span> 5M Up</span><span class="pm mono" id="oMeta">—</span></div>
     <div class="pb flex">
       <div class="grow"><canvas id="cOsc" class="h170"></canvas></div>
       <div class="side">
-        <div class="k">Edge</div><div class="v num g" id="oEdge">+3.17¢ UP</div>
-        <div class="k">Matched inv.</div><div class="v num" id="oMatch">59.03%</div>
-        <div class="k">Imbalance</div><div class="v num" id="oImb">39.97%</div>
-        <div class="k">Trades / active hr</div><div class="v num" id="oTr">148.0</div>
+        <div class="k">Edge (fair − ask)</div><div class="v num" id="oEdge">—</div>
+        <div class="k">Book mid</div><div class="v num" id="oMid">—</div>
+        <div class="k">Model fair</div><div class="v num y" id="oFair">—</div>
+        <div class="k">Spread</div><div class="v num" id="oSpread">—</div>
       </div>
     </div>
   </section>
 
   <section class="panel a-fill">
-    <div class="ph"><span class="pt">Fill Arrival</span><span class="pm mono">Edge buys</span></div>
+    <div class="ph"><span class="pt">Trade Arrival</span><span class="pm mono">Polymarket · 1s buckets</span></div>
     <div class="pb">
       <canvas id="cHeat" class="h170"></canvas>
-      <div class="row sb dim small mt4 mono"><span>−9s</span><span>now</span></div>
+      <div class="row sb dim small mt4 mono"><span>−30s</span><span>now</span></div>
       <div class="kpi2 mt12">
-        <div><div class="k">Fills / min</div><div class="v num" id="fMin">2.47</div></div>
-        <div><div class="k">Fills / hr</div><div class="v num" id="fHr">148.0</div></div>
+        <div><div class="k">Trades / min</div><div class="v num" id="fMin">—</div></div>
+        <div><div class="k">Volume / min</div><div class="v num" id="fVol">—</div></div>
       </div>
       <div class="kvlist mt12">
-        <div><span>Avg fill</span><b class="num">$23.63</b></div>
-        <div><span>Median fill</span><b class="num">$7.28</b></div>
-        <div><span>2nd-side gap (median)</span><b class="g num" id="fGap">+52.5s</b></div>
-        <div><span>Position imbalance</span><b class="num" id="fImb">39.97%</b></div>
-        <div><span>Median VWAP up+down</span><b class="num" id="fVwap">$0.9442</b></div>
-        <div><span>Both-sided markets</span><b class="num">90.0%</b></div>
+        <div><span>Avg trade</span><b class="num" id="fAvg">—</b></div>
+        <div><span>Median trade</span><b class="num" id="fMed">—</b></div>
+        <div><span>Largest (5 min)</span><b class="num" id="fMax">—</b></div>
+        <div><span>Buy-side share</span><b class="num" id="fBuy">—</b></div>
+        <div><span>Up-side share</span><b class="num" id="fUp">—</b></div>
+        <div><span>Markets streaming</span><b class="num" id="fMk">—</b></div>
       </div>
     </div>
   </section>
 
   <section class="panel a-bow">
-    <div class="ph"><span class="pt">Payoff Profile</span><span class="pm"><i class="dot g"></i>Live</span></div>
+    <div class="ph"><span class="pt">Order Book · <span class="fa">BTC</span> Up</span><span class="pm mono" id="bMeta">—</span></div>
     <div class="pb flex">
       <div class="grow"><canvas id="cBow" class="h130"></canvas></div>
       <div class="side2">
-        <div class="k">If Up</div><div class="g num">+$<span id="bUp">0.00</span></div>
-        <div class="k">If Down</div><div class="g num">+$<span id="bDn">0.00</span></div>
-        <div class="k">Matched</div><div class="g num">+$<span id="bM">0.00</span></div>
+        <div class="k">Best bid</div><div class="g num" id="bBid">—</div>
+        <div class="k">Best ask</div><div class="r num" id="bAsk">—</div>
+        <div class="k">Imbalance</div><div class="num tx" id="bImb">—</div>
       </div>
     </div>
   </section>
 
   <section class="panel a-ask">
-    <div class="ph"><span class="pt">Execution Depth · Ask Curve</span><span class="pm mono">XRP 5M DOWN</span></div>
+    <div class="ph"><span class="pt">Execution Depth · Ask Curve</span><span class="pm mono" id="aMeta">—</span></div>
     <div class="pb">
-      <div class="row sb"><span class="row"><span class="chip ok">Fair &gt; Ask · Buy</span><span class="dim small">Illustrative depth</span></span><span class="dim small">Share price <b class="tx big num" id="aPrice">16.8¢</b></span></div>
+      <div class="row sb"><span class="row"><span class="chip" id="aChip">—</span><span class="dim small">Cumulative ask depth (USDC)</span></span><span class="dim small">Best ask <b class="tx big num" id="aPrice">—</b></span></div>
       <canvas id="cAsk" class="h150 mt4"></canvas>
-      <div class="dim small mt4 mono" id="aFoot"></div>
+      <div class="dim small mt4 mono" id="aFoot">—</div>
     </div>
   </section>
 
   <section class="panel a-torus">
-    <div class="ph"><span class="pt">Fair-Value Field</span><span class="pm mono">Trades 132 · Flips 29 · Markets 21</span></div>
+    <div class="ph"><span class="pt">Fair-Value Field</span><span class="pm mono" id="tMeta">—</span></div>
     <div class="pb torus-wrap">
       <canvas id="cTorus"></canvas>
-      <div class="ov tl"><div class="k">Projection</div><div class="mono small">logit(P) · 21 markets</div></div>
+      <div class="ov tl"><div class="k">Projection</div><div class="mono small">logit(P) · live trades</div></div>
       <div class="ov tr mono small dim">rot <span id="tSpin">0.0</span>°</div>
-      <div class="ov scan mono" id="tScan"></div>
-      <div class="ov bl sig mono" id="tSig"></div>
+      <div class="ov scan mono" id="tScan">scanning…</div>
+      <div class="ov bl sig mono" id="tSig">Waiting for first trade…</div>
     </div>
   </section>
 
   <section class="panel a-trades">
-    <div class="ph"><span class="pt">Executions</span><span class="pm mono">Buy-only · No sell</span></div>
-    <div class="pb"><div id="trades" class="trades"></div></div>
+    <div class="ph"><span class="pt">Market Tape · Up / Down 5M</span><span class="pm mono">Polymarket CLOB</span></div>
+    <div class="pb"><div id="trades" class="trades"><div class="empty">Waiting for Polymarket trades…</div></div></div>
   </section>
 
   <section class="panel a-quant">
-    <div class="ph"><span class="pt">Market &amp; Inventory</span><span class="pm mono">BTC/USD · 5M</span></div>
+    <div class="ph"><span class="pt">Spot &amp; Markets</span><span class="pm mono"><span class="fa">BTC</span>USDT · 1m · Binance</span></div>
     <div class="pb">
       <div class="flex gap12 qtop">
-        <div class="grow2"><div class="legend"><span><i style="background:#fbbf24"></i>EMA 9</span><span><i style="background:#fb923c"></i>EMA 21</span><span><i style="background:#3b82f6"></i>BB 20</span><span><i style="background:#a78bfa"></i>RSI 14</span></div><canvas id="cCandle" class="h170"></canvas></div>
-        <div class="grow"><div class="k">Inventory by market</div><div id="invBars" class="invbars"></div></div>
+        <div class="grow2"><div class="legend"><span><i style="background:#fbbf24"></i>EMA 9</span><span><i style="background:#fb923c"></i>EMA 21</span><span><i style="background:#3b82f6"></i>BB 20</span><span><i style="background:#94a3b8"></i>Window open</span><span><i style="background:#a78bfa"></i>RSI 14</span></div><canvas id="cCandle" class="h170"></canvas></div>
+        <div class="grow"><div class="k">Up probability · book vs model</div><div id="mkBars" class="invbars"></div></div>
       </div>
-      <div class="k mt12">Book-implied vol vs realized vol · % per 5M</div>
+      <div class="k mt12">Model fair vs book mid (Up) · current window</div>
       <canvas id="cSigma" class="h150"></canvas>
     </div>
   </section>
 
   <section class="panel a-kal">
-    <div class="ph"><span class="pt">State Estimator · Kalman on logit P</span><span class="pm mono">NIS 0.95 · K 0.158</span></div>
+    <div class="ph"><span class="pt">State Estimator · Kalman on logit P</span><span class="pm mono" id="kMeta">—</span></div>
     <div class="pb kal">
-      <div><div class="k">Observations · filtered P · ±2 sd</div><canvas id="cKobs" class="h150"></canvas></div>
+      <div><div class="k">Book mid (obs) · filtered · ±2 sd</div><canvas id="cKobs" class="h150"></canvas></div>
       <div><div class="k">Standardized innovations · ACF 1–14</div><canvas id="cKinn" class="h150"></canvas></div>
       <div><div class="k">Kalman gain K</div><canvas id="cKgain" class="h110"></canvas></div>
       <div class="flex gap12">
         <table class="mtab">
           <tr><td>Model</td><td class="r">F=1 · H=1</td></tr>
-          <tr><td>R book</td><td class="r" id="kR">0.012</td></tr>
-          <tr><td>R spot</td><td class="r">0.030</td></tr>
-          <tr><td>P(up)</td><td class="r" id="kP">0.89%</td></tr>
-          <tr><td>NIS mean</td><td class="r" id="kNis">0.987</td></tr>
-          <tr><td>Outliers</td><td class="r" id="kOut">10</td></tr>
+          <tr><td>Obs</td><td class="r" id="kObs">—</td></tr>
+          <tr><td>R (spread)</td><td class="r" id="kR">—</td></tr>
+          <tr><td>P(up) filt.</td><td class="r" id="kP">—</td></tr>
+          <tr><td>NIS mean</td><td class="r" id="kNis">—</td></tr>
+          <tr><td>Outliers</td><td class="r" id="kOut">0</td></tr>
         </table>
         <div class="grow"><canvas id="cKhist" class="h110"></canvas></div>
       </div>
@@ -161,35 +150,31 @@
   </section>
 
   <section class="panel a-trace">
-    <div class="ph"><span class="pt">Decision Log</span><span class="pm"><i class="dot y"></i>Streaming</span></div>
+    <div class="ph"><span class="pt">Event Log</span><span class="pm"><i class="dot y"></i>Streaming</span></div>
     <div class="pb"><div id="trace" class="trace"></div></div>
   </section>
 
   <section class="panel a-phase">
-    <div class="ph"><span class="pt">Inventory Phase</span><span class="pm"><i class="dot g"></i>Live</span></div>
+    <div class="ph"><span class="pt">Edge Map</span><span class="pm"><i class="dot g"></i>Live</span></div>
     <div class="pb">
       <canvas id="cPhase" class="h190"></canvas>
-      <div class="k mt12">Net directional value</div>
-      <div class="row sb"><span class="big num r" id="pNet">DOWN $538.32</span><span class="dim small">BTC 5M <b class="tx num" id="pBtc">$391.98</b></span></div>
-      <div class="kvlist mt8">
-        <div><span>Max residual</span><b class="num">ETH UP .43 ×55</b></div>
-        <div><span>Position imbalance</span><b class="num" id="pImb">40.01%</b></div>
-        <div><span>Matched inventory</span><b class="num" id="pM">59.99%</b></div>
-        <div><span>Median VWAP up+down</span><b class="num" id="pV">$0.9442</b></div>
-      </div>
+      <div class="k mt12">Best opportunity</div>
+      <div class="row sb"><span class="big num" id="pBest">—</span><span class="dim small" id="pBestSub"></span></div>
+      <div class="kvlist mt8" id="pPairs"></div>
     </div>
   </section>
 
 </main>
 
 <footer class="statusbar mono">
-  <span><i class="dot g"></i>Connected</span>
-  <span>Latency <b id="sbLat">24 ms</b></span>
+  <span><i class="dot" id="sBn"></i>Binance</span>
+  <span><i class="dot" id="sCb"></i>Coinbase</span>
+  <span><i class="dot" id="sPm"></i>Polymarket</span>
+  <span>Latency <b id="sbLat">—</b></span>
   <span>Msgs/s <b id="sbMsg">0</b></span>
   <span>Uptime <b id="sbUp">00:00:00</b></span>
-  <span>Data <b id="sbMode">simulated</b></span>
   <span class="grow"></span>
-  <span id="sbVer">v2.4.1</span>
+  <span id="sbVer">v3.0.0</span>
 </footer>
 
 <script src="app.js"></script>
