@@ -10,7 +10,7 @@ const CONFIG = {
   version: 'v3.0.0',
   assets: ['BTC', 'ETH', 'SOL', 'XRP'],
   focus: 'BTC',     // thị trường hiển thị chi tiết
-  proxy: '',        // URL Cloudflare Worker (xem proxy/worker.js) — cần cho Polymarket Gamma/Data API
+  proxy: 'https://pm-proxy.1996manhcuong1996.workers.dev',   // URL Cloudflare Worker (xem proxy/worker.js) — cần cho Polymarket Gamma/Data API
   wallet: ''        // (tuỳ chọn) địa chỉ ví Polymarket để hiện số dư / vị thế thật
 };
 // Cho phép ghi đè bằng URL: ?focus=ETH&proxy=https://...&wallet=0x...
