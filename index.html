@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prediction Market Bot · Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">PB</div>
+    <div>
+      <div class="sub">● DIRECTIONAL + DYNAMIC HEDGE · UP ↔ DOWN <span class="tag b">CRYPTO 5M · BOTH SIDES 90%</span></div>
+      <div class="title"><span class="acc">demo-bot</span> // PREDICTION MARKET BOT</div>
+      <div class="sub">HF DIRECTIONAL · FLIP TO OPPOSITE SIDE · NEVER SELL <span class="tag sim">SIMULATED DATA</span></div>
+    </div>
+  </div>
+  <div class="hstats">
+    <div class="hs"><div class="k">BTC <span class="tag g">SPOT</span></div><div class="v" id="hBtc">$58,777</div></div>
+    <div class="hs"><div class="k">MATCHED</div><div class="v" id="hMatched">60.03%</div></div>
+    <div class="hs"><div class="k">FAIR UP</div><div class="v" id="hFair">35¢</div></div>
+    <div class="hs"><div class="k">IMBALANCE</div><div class="v" id="hImb">39.97%</div></div>
+    <div class="hs clock"><div class="v" id="hClock">00:00:00 UTC</div><div class="k"><span class="tag r">90%</span> BOTH SIDES</div></div>
+  </div>
+</header>
+
+<div class="ticker">
+  <span class="live">● LIVE FEED</span>
+  <div class="track"><div id="tickerText"></div></div>
+</div>
+
+<main class="grid">
+
+  <!-- WALLET -->
+  <section class="panel a-wallet">
+    <div class="ph"><span>◆ WALLET · 0X0000···DEM0</span><span class="pm">● ACTIVE</span></div>
+    <div class="pb">
+      <div class="row sb"><span class="dim">0x0000···dem0 · demo-bot</span><span class="tag b">LIVE</span></div>
+      <div class="k mt8">ALL-TIME PNL</div>
+      <div class="pnl" id="pnl">+$284,657.66</div>
+      <div class="dim small">▲ AVG <b class="tx">$23.63</b> · MED <b class="tx">$7.28</b></div>
+      <div class="kv3 mt8">
+        <div><div class="k">TRADES / HR</div><div class="v" id="wTrades">148.0</div></div>
+        <div><div class="k">WIN RATE</div><div class="v" id="wWin">42.6%</div></div>
+        <div><div class="k">VWAP U+D</div><div class="v" id="wVwap">$0.9442</div></div>
+      </div>
+      <div class="k mt8">MATCHED INVENTORY <span class="y" id="wMinv">59.99%</span> <span class="tag r">FLIP</span></div>
+    </div>
+  </section>
+
+  <!-- OSCILLATOR -->
+  <section class="panel a-osc">
+    <div class="ph"><span>◆ MODEL-BOOK EDGE OSCILLATOR</span><span class="pm">● ETH 5M · T-241S</span></div>
+    <div class="pb flex">
+      <div class="grow"><canvas id="cOsc" class="h170"></canvas></div>
+      <div class="side">
+        <div class="k">MODEL-BOOK EDGE</div><div class="v g" id="oEdge">+3.17¢ UP</div>
+        <div class="k">MATCHED INVENTORY</div><div class="v y" id="oMatch">59.03%</div>
+        <div class="k">POSITION IMBALANCE</div><div class="v" id="oImb">39.97%</div>
+        <div class="k">TRADES / ACTIVE HR</div><div class="v" id="oTr">148.0</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FILL ARRIVAL -->
+  <section class="panel a-fill">
+    <div class="ph"><span>◆ FILL ARRIVAL · EDGE BUYS</span><span class="pm">● CRYPTO 5M</span></div>
+    <div class="pb">
+      <canvas id="cHeat" class="h170"></canvas>
+      <div class="row sb dim small mt4"><span>-9s</span><span>now</span></div>
+      <div class="k mt12">BUY fills · active time</div>
+      <div class="row sb big2"><span id="fMin">2.47/MIN</span><span id="fHr">148.0/HR</span></div>
+      <div class="kvlist mt12">
+        <div><span>avg fill</span><b>$23.63</b></div>
+        <div><span>median fill</span><b>$7.28</b></div>
+        <div><span>2nd side gap · median</span><b class="g" id="fGap">+52.5s</b></div>
+        <div><span>position imbalance</span><b id="fImb">39.97%</b></div>
+        <div><span>median VWAP up+down</span><b id="fVwap">$0.9442</b></div>
+        <div><span>both-sided markets</span><b>90.0%</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAYOFF BOWTIE -->
+  <section class="panel a-bow">
+    <div class="ph"><span>◆ PAYOFF BOWTIE · UP / DOWN</span><span class="pm g">● LIVE</span></div>
+    <div class="pb flex">
+      <div class="grow"><canvas id="cBow" class="h130"></canvas></div>
+      <div class="side2">
+        <div class="k">IF UP WINS</div><div class="g">+$<span id="bUp">0.00</span></div>
+        <div class="k">IF DOWN WINS</div><div class="g">+$<span id="bDn">0.00</span></div>
+        <div class="k">MATCHED</div><div class="g">+$<span id="bM">0.00</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASK CURVE -->
+  <section class="panel a-ask">
+    <div class="ph"><span>◆ WHERE A BUY LANDS · ASK CURVE</span><span class="pm">● XRP 5M DOWN · T-241S</span></div>
+    <div class="pb">
+      <div class="row sb"><span><b>XRP 5M DOWN</b> <span class="tag b">FAIR P &gt; ASK · BUY</span> <span class="dim small">ILLUSTRATIVE ASK DEPTH</span></span><span class="dim">SHARE PRICE <b class="tx big" id="aPrice">16.8¢</b></span></div>
+      <canvas id="cAsk" class="h150 mt4"></canvas>
+      <div class="dim small mt4" id="aFoot">IF BOUGHT NOW $0.72 AT $293.4K IN → 4 SHARES · AVG 18.0¢ · PRICE +0.0%</div>
+    </div>
+  </section>
+
+  <!-- TORUS -->
+  <section class="panel a-torus">
+    <div class="ph"><span>◆ NEURAL SHELL · FAIR-P TORUS</span><span class="pm">● TRADES 132 · FLIPS 29 · MARKETS 21</span></div>
+    <div class="pb torus-wrap">
+      <canvas id="cTorus"></canvas>
+      <div class="ov tl"><b>FAIR-P TORUS</b><br><span class="dim">1,300 STRANDS · 1,256 NEURONS</span></div>
+      <div class="ov tr dim">SPIN <span id="tSpin">0.0</span>° · AXIS LOCK</div>
+      <div class="ov scan" id="tScan">[FAIR-P SCAN · ETH 5M]<br>UP FAIR 0.61 &gt; ASK 0.58 (+3.0¢)</div>
+      <div class="ov bl sig" id="tSig">SIGNAL #48257 | ETH 5M | UP CHEAP +3.0¢ | T-248S<br><span class="dim">INVENTORY UP 12 · DN 19 SH | MATCHED 12 | HOLD · NO SELL</span></div>
+    </div>
+  </section>
+
+  <!-- LIVE TRADES -->
+  <section class="panel a-trades">
+    <div class="ph"><span>◆ LIVE TRADES · CRYPTO 5M UP / DOWN</span><span class="pm">● BUY-ONLY · NO SELL</span></div>
+    <div class="pb"><div id="trades" class="trades"></div></div>
+  </section>
+
+  <!-- QUANT METRICS -->
+  <section class="panel a-quant">
+    <div class="ph"><span>◆ QUANT METRICS · INVENTORY &amp; HEDGE</span><span class="pm">● ETH 5M #48257 · T-246S</span></div>
+    <div class="pb">
+      <div class="flex gap8">
+        <div class="grow2"><div class="dim small">BTC/USD · 5M · EMA 9 · EMA 21 · BB 20 · VWAP · VOL</div><canvas id="cCandle" class="h170"></canvas></div>
+        <div class="grow"><div id="invBars" class="invbars"></div></div>
+      </div>
+      <div class="dim small mt8">BOOK-IMPLIED σ vs MODEL (REALIZED) σ · % PER 5M · BUYS WHERE THEY DISAGREE</div>
+      <canvas id="cSigma" class="h150"></canvas>
+    </div>
+  </section>
+
+  <!-- KALMAN -->
+  <section class="panel a-kal">
+    <div class="ph"><span>◆ STATE-SPACE ESTIMATOR · KALMAN ON LOGIT P</span><span class="pm">● NIS 0.95 · K 0.158</span></div>
+    <div class="pb kal">
+      <div><div class="dim small">OBSERVATIONS · FILTERED FAIR P · ±2σ POSTERIOR</div><canvas id="cKobs" class="h150"></canvas></div>
+      <div><div class="dim small">STANDARDIZED INNOVATIONS ν/√S · ACF LAGS 1–14</div><canvas id="cKinn" class="h150"></canvas></div>
+      <div><div class="dim small">KALMAN GAIN K · POSTERIOR VARIANCE P · Q INFLATION</div><canvas id="cKgain" class="h110"></canvas></div>
+      <div class="flex gap8">
+        <table class="mtab">
+          <tr><td>MODEL</td><td class="r">F=1 H=1 ON LOGIT</td></tr>
+          <tr><td>R BOOK</td><td class="r" id="kR">0.012</td></tr>
+          <tr><td>R SPOT</td><td class="r">0.030</td></tr>
+          <tr><td>P(UP)</td><td class="r" id="kP">0.89%</td></tr>
+          <tr><td>NIS MEAN</td><td class="r" id="kNis">0.987</td></tr>
+          <tr><td>OUTLIERS</td><td class="r" id="kOut">10</td></tr>
+        </table>
+        <div class="grow"><canvas id="cKhist" class="h110"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DECISION TRACE -->
+  <section class="panel a-trace">
+    <div class="ph"><span>◆ DECISION TRACE · FLIP LOG</span><span class="pm y">● LIVE</span></div>
+    <div class="pb"><div id="trace" class="trace"></div></div>
+  </section>
+
+  <!-- PHASE PORTRAIT -->
+  <section class="panel a-phase">
+    <div class="ph"><span>◆ INVENTORY PHASE PORTRAIT</span><span class="pm">● LIVE</span></div>
+    <div class="pb">
+      <canvas id="cPhase" class="h190"></canvas>
+      <div class="k mt8">net directional value</div>
+      <div class="row sb"><span class="big r" id="pNet">DOWN $538.32</span><span class="dim small">BTC 5M <b class="tx" id="pBtc">$391.98</b></span></div>
+      <div class="kvlist mt4">
+        <div><span>max residual</span><b>ETH UP .43 x55</b></div>
+        <div><span>position imbalance</span><b id="pImb">40.01%</b></div>
+        <div><span>matched inventory</span><b class="y" id="pM">59.99%</b></div>
+        <div><span>median VWAP up+down</span><b id="pV">$0.9442</b></div>
+      </div>
+      <div class="dim small mt4">center = matched inventory · ring = flip to other side</div>
+    </div>
+  </section>
+
+</main>
+
+<div class="ticker bottom">
+  <div class="track"><div id="tickerBottom"></div></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
