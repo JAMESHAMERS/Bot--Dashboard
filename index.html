@@ -3,197 +3,184 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0e1420">
+<meta name="theme-color" content="#0b0f17">
 <title>Execution Terminal</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Cpath d='M8 22 L14 10 L18 18 L24 8' stroke='%2338bdf8' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317213a'/%3E%3Cpath d='M8 22 L14 10 L18 18 L24 8' stroke='%236ea8ff' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3.3.1">
+<link rel="stylesheet" href="style.css?v=4.0.0">
 </head>
 <body>
 
-<header class="topbar">
+<!-- ============ Top navigation ============ -->
+<header class="nav">
   <div class="brand">
-    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="7" fill="#17213a"/>
-      <path d="M8 22 L14 10 L18 18 L24 8" stroke="#6ea8ff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-    <div>
-      <div class="title"><span id="brandName">HELIX</span><span class="prod" id="brandProduct">Execution Terminal</span></div>
-      <div class="sub" id="brandSub"></div>
-    </div>
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#17213a"/><path d="M8 22 L14 10 L18 18 L24 8" stroke="#6ea8ff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="bname" id="brandName">HELIX</span><span class="bprod" id="brandProduct">Execution Terminal</span>
   </div>
-  <nav class="seg" id="mkSeg" aria-label="Market"></nav>
-  <div class="hstats">
-    <div class="hs"><div class="k"><span class="fa">BTC</span> spot, Binance</div><div class="v num" id="hSpot">—</div></div>
-    <div class="hs"><div class="k">Basis to Coinbase</div><div class="v num" id="hBasis">—</div></div>
-    <div class="hs"><div class="k">Up bid / ask</div><div class="v num" id="hBook">—</div></div>
-    <div class="hs"><div class="k">Best edge, all markets</div><div class="v num" id="hEdge">—</div></div>
-    <div class="hs clock"><div class="v num" id="hClock">00:00:00</div><div class="k"><span class="pill" id="modePill">Connecting</span> UTC</div></div>
+  <nav class="mtabs" id="mkSeg" aria-label="Markets"></nav>
+  <div class="nav-r">
+    <span class="src"><i class="dot" id="sBn"></i>Binance</span>
+    <span class="src"><i class="dot" id="sCb"></i>Coinbase</span>
+    <span class="src"><i class="dot" id="sPm"></i>Polymarket</span>
+    <span class="pill" id="modePill">Connecting</span>
+    <span class="clock num" id="hClock">00:00:00</span><span class="dim small">UTC</span>
   </div>
 </header>
 
-<section class="winstrip" aria-label="Current window">
-  <div class="ws-id">
-    <div class="ws-mk"><span class="fa">BTC</span> Up or Down</div>
-    <div class="ws-time num" id="wsTime">—</div>
+<!-- ============ Market header ============ -->
+<section class="mbar" aria-label="Market summary">
+  <div class="mb-title">
+    <div class="mb-name"><span class="fa">BTC</span> Up or Down <span class="tag">5m</span></div>
+    <div class="mb-sub num" id="mbWin">—</div>
   </div>
-  <div class="ws-prog">
-    <div class="ws-bar"><div class="ws-fill" id="wsFill"></div><div class="ws-ticks"><i></i><i></i><i></i><i></i></div></div>
-    <div class="ws-cap num"><span id="wsEl">—</span><span id="wsLeft">—</span></div>
+  <div class="mb-stat"><span class="k">Up</span><b class="num g" id="mbUp">—</b><span class="num small" id="mbUpChg"></span></div>
+  <div class="mb-stat"><span class="k">Down</span><b class="num r" id="mbDn">—</b><span class="num small" id="mbDnChg"></span></div>
+  <div class="mb-stat"><span class="k">Spread (Up)</span><b class="num" id="mbSpread">—</b></div>
+  <div class="mb-stat"><span class="k"><span class="fa">BTC</span> spot</span><b class="num" id="hSpot">—</b><span class="num small dim" id="hBasis"></span></div>
+  <div class="mb-stat"><span class="k">Window open, Binance</span><b class="num" id="mbOpen">—</b><span class="num small" id="mbMove"></span></div>
+  <div class="mb-stat"><span class="k">Model P(Up)</span><b class="num y" id="mbFair">—</b><span class="num small" id="mbEdge"></span></div>
+  <div class="mb-stat"><span class="k">Window volume</span><b class="num" id="mbVol">—</b><span class="num small dim" id="mbTr"></span></div>
+  <div class="mb-time">
+    <div class="row sb"><span class="k">Ends in</span><b class="num" id="mbLeft">—</b></div>
+    <div class="prog"><i id="mbProg"></i></div>
   </div>
-  <div class="ws-kv"><span class="k">Window open</span><b class="num" id="wsOpen">—</b></div>
-  <div class="ws-kv"><span class="k">Spot</span><b class="num" id="wsSpot">—</b></div>
-  <div class="ws-kv"><span class="k">Move</span><b class="num" id="wsMove">—</b></div>
-  <div class="ws-rail">
-    <div class="rail" aria-hidden="true">
-      <div class="rail-half"></div>
-      <i class="rmk book" id="rBook"><span>Book</span></i>
-      <i class="rmk model" id="rModel"><span>Model</span></i>
-    </div>
-    <div class="rail-cap num"><span>0%</span><span>Probability of Up</span><span>100%</span></div>
-  </div>
-  <div class="ws-kv edge"><span class="k">Edge on Up</span><b class="num" id="wsEdge">—</b></div>
 </section>
 
-<main class="grid">
+<!-- ============ Main ============ -->
+<main class="main">
 
-  <section class="panel a-wallet">
-    <div class="ph"><span class="pt">Account</span><span class="pm" id="acctState"><i class="dot"></i>Not connected</span></div>
-    <div class="pb" id="acctBody"></div>
+  <!-- Chart -->
+  <section class="card a-chart">
+    <div class="ch-head">
+      <div class="tabs" data-tabs="chart">
+        <button data-tab="tPrice" aria-selected="true">Price</button>
+        <button data-tab="tProb" aria-selected="false">Probability</button>
+        <button data-tab="tDepth" aria-selected="false">Depth</button>
+      </div>
+      <div class="ohlc num" id="ohlc">—</div>
+    </div>
+    <div class="tabpane" id="tPrice">
+      <div class="legend"><span><i style="background:#e8a33d"></i>EMA 9</span><span><i style="background:#d9822b"></i>EMA 21</span><span><i style="background:#6ea8ff"></i>BB 20</span><span><i class="dash"></i>Window open</span><span><i style="background:#9b8afb"></i>RSI 14</span><span class="dim"><span class="fa">BTC</span>USDT 1m, Binance</span></div>
+      <canvas id="cCandle" class="hchart"></canvas>
+    </div>
+    <div class="tabpane" id="tProb" hidden>
+      <div class="legend"><span><i style="background:#9fb1c7"></i>Book mid (Up)</span><span><i style="background:#e8a33d"></i>Model fair</span><span><i style="background:#2fb67c"></i>Edge, fair − ask</span>
+        <span class="dim">Edge <b class="num" id="oEdge">—</b></span><span class="dim">Mid <b class="num" id="oMid">—</b></span><span class="dim">Fair <b class="num" id="oFair">—</b></span><span class="dim">Spread <b class="num" id="oSpread">—</b></span></div>
+      <canvas id="cOsc" class="hchart"></canvas>
+    </div>
+    <div class="tabpane" id="tDepth" hidden>
+      <div class="legend"><span class="chip" id="aChip">—</span><span class="dim">Cumulative ask depth in USDC. Best ask <b class="num tx" id="aPrice">—</b></span></div>
+      <canvas id="cAsk" class="hchart"></canvas>
+      <div class="dim small num depthfoot" id="aFoot">—</div>
+    </div>
   </section>
 
-  <section class="panel a-osc">
-    <div class="ph"><span class="pt">Model vs book, <span class="fa">BTC</span> Up</span><span class="pm mono" id="oMeta">—</span></div>
-    <div class="pb flex">
-      <div class="grow"><canvas id="cOsc" class="h170"></canvas></div>
-      <div class="side">
-        <div class="k">Edge, fair − ask</div><div class="v num" id="oEdge">—</div>
-        <div class="k">Book mid</div><div class="v num" id="oMid">—</div>
-        <div class="k">Model fair</div><div class="v num y" id="oFair">—</div>
-        <div class="k">Spread</div><div class="v num" id="oSpread">—</div>
+  <!-- Order book -->
+  <section class="card a-book">
+    <div class="c-head"><span class="c-title">Order book</span>
+      <div class="tog" id="bookTog"><button data-s="up" aria-pressed="true">Up</button><button data-s="dn" aria-pressed="false">Down</button></div></div>
+    <div class="ob-cols"><span>Price</span><span>Shares</span><span>Total</span></div>
+    <div class="ob" id="obAsks"></div>
+    <div class="ob-mid" id="obMid">—</div>
+    <div class="ob" id="obBids"></div>
+    <div class="ob-ratio"><div class="obr-b" id="obrB"></div><div class="obr-a" id="obrA"></div></div>
+    <div class="ob-ratio-cap num"><span class="g" id="obrBv">B —</span><span class="r" id="obrAv">— A</span></div>
+  </section>
+
+  <!-- Order estimate -->
+  <section class="card a-ticket">
+    <div class="c-head"><span class="c-title">Order estimate</span><span class="dim small">From the live book</span></div>
+    <div class="tk-side" id="tkSide">
+      <button data-s="up" class="on up">Buy Up <b class="num" id="tkUpPx">—</b></button>
+      <button data-s="dn" class="dn">Buy Down <b class="num" id="tkDnPx">—</b></button>
+    </div>
+    <label class="tk-amt"><span class="k">Amount</span>
+      <span class="tk-in"><span class="dim">$</span><input id="tkAmt" class="num" inputmode="decimal" value="100" aria-label="Amount in USDC"><span class="dim small">USDC</span></span></label>
+    <div class="tk-chips" id="tkChips"><button data-v="10">$10</button><button data-v="50">$50</button><button data-v="100">$100</button><button data-v="500">$500</button><button data-v="1000">$1,000</button></div>
+    <div class="kvlist tk-out">
+      <div><span>Avg price</span><b id="tkAvg">—</b></div>
+      <div><span>Shares</span><b id="tkSh">—</b></div>
+      <div><span>Price impact</span><b id="tkImp">—</b></div>
+      <div><span>Payout if it wins</span><b id="tkPay">—</b></div>
+      <div><span>Profit if it wins</span><b id="tkProf">—</b></div>
+      <div><span>Model P(win)</span><b id="tkP">—</b></div>
+      <div><span>Model expected value</span><b id="tkEV">—</b></div>
+    </div>
+    <a class="tk-go" id="tkGo" href="https://polymarket.com" target="_blank" rel="noopener">Open this market on Polymarket</a>
+    <p class="tk-note">This page reads market data only and never places orders.</p>
+  </section>
+
+  <!-- Recent trades -->
+  <section class="card a-trades">
+    <div class="c-head"><span class="c-title">Trades</span><span class="dim small"><span class="fa">BTC</span> 5m, both outcomes</span></div>
+    <div class="tr-cols"><span>Outcome</span><span>Price</span><span>Shares</span><span>Time</span></div>
+    <div class="trl" id="trades"><div class="empty">Waiting for trades…</div></div>
+  </section>
+
+  <!-- Bottom tabs -->
+  <section class="card a-bottom">
+    <div class="tabs under" data-tabs="bottom">
+      <button data-tab="tMarkets" aria-selected="true">Markets</button>
+      <button data-tab="tAccount" aria-selected="false">Account</button>
+      <button data-tab="tAnalytics" aria-selected="false">Analytics</button>
+      <button data-tab="tLog" aria-selected="false">Event log</button>
+      <span class="tabs-r dim small" id="acctState"><i class="dot"></i>Not connected</span>
+    </div>
+
+    <div class="tabpane" id="tMarkets">
+      <div class="tscroll"><table class="mt" id="mkTable">
+        <thead><tr><th>Market</th><th>Up bid / ask</th><th>Down bid / ask</th><th>Pair cost</th><th>Model P(Up)</th><th>Best edge</th><th>Trades 5m</th><th>Volume 5m</th><th>Ends in</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+
+    <div class="tabpane" id="tAccount" hidden><div class="acct" id="acctBody"></div></div>
+
+    <div class="tabpane" id="tAnalytics" hidden>
+      <div class="an">
+        <div class="an-box"><div class="an-h">Trade arrival <span class="dim small" id="tMeta"></span></div>
+          <canvas id="cHeat" class="h150"></canvas>
+          <div class="kvlist mt8 two">
+            <div><span>Trades / min</span><b id="fMin">—</b></div><div><span>Volume / min</span><b id="fVol">—</b></div>
+            <div><span>Avg trade</span><b id="fAvg">—</b></div><div><span>Median trade</span><b id="fMed">—</b></div>
+            <div><span>Largest, 5 min</span><b id="fMax">—</b></div><div><span>Buy-side share</span><b id="fBuy">—</b></div>
+            <div><span>Up-side share</span><b id="fUp">—</b></div><div><span>Markets streaming</span><b id="fMk">—</b></div>
+          </div></div>
+        <div class="an-box"><div class="an-h">Edge map</div>
+          <canvas id="cPhase" class="h150"></canvas>
+          <div class="row sb mt8"><span class="big num" id="pBest">—</span><span class="dim small" id="pBestSub"></span></div>
+          <div class="kvlist mt4" id="pPairs"></div></div>
+        <div class="an-box wide"><div class="an-h">Model fair vs book mid, all markets</div><canvas id="cSigma" class="h150"></canvas></div>
+        <div class="an-box wide"><div class="an-h">State estimator, Kalman on logit P <span class="dim small" id="kMeta"></span></div>
+          <div class="kal">
+            <canvas id="cKobs" class="h130"></canvas><canvas id="cKinn" class="h130"></canvas>
+            <canvas id="cKgain" class="h110"></canvas>
+            <div class="flex gap12"><table class="mtab">
+              <tr><td>Observations</td><td class="r" id="kObs">—</td></tr><tr><td>R (spread)</td><td class="r" id="kR">—</td></tr>
+              <tr><td>P(Up) filtered</td><td class="r" id="kP">—</td></tr><tr><td>NIS mean</td><td class="r" id="kNis">—</td></tr>
+              <tr><td>Outliers</td><td class="r" id="kOut">0</td></tr></table>
+              <div class="grow"><canvas id="cKhist" class="h110"></canvas></div></div>
+          </div></div>
       </div>
     </div>
-  </section>
 
-  <section class="panel a-fill">
-    <div class="ph"><span class="pt">Trade arrival</span><span class="pm">Polymarket, 1 s buckets</span></div>
-    <div class="pb">
-      <canvas id="cHeat" class="h170"></canvas>
-      <div class="row sb dim small mt4 mono"><span>−30s</span><span>now</span></div>
-      <div class="kpi2 mt12">
-        <div><div class="k">Trades / min</div><div class="v num" id="fMin">—</div></div>
-        <div><div class="k">Volume / min</div><div class="v num" id="fVol">—</div></div>
-      </div>
-      <div class="kvlist mt12">
-        <div><span>Avg trade</span><b class="num" id="fAvg">—</b></div>
-        <div><span>Median trade</span><b class="num" id="fMed">—</b></div>
-        <div><span>Largest (5 min)</span><b class="num" id="fMax">—</b></div>
-        <div><span>Buy-side share</span><b class="num" id="fBuy">—</b></div>
-        <div><span>Up-side share</span><b class="num" id="fUp">—</b></div>
-        <div><span>Markets streaming</span><b class="num" id="fMk">—</b></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel a-bow">
-    <div class="ph"><span class="pt">Order book, <span class="fa">BTC</span> Up</span><span class="pm mono" id="bMeta">—</span></div>
-    <div class="pb flex">
-      <div class="grow"><canvas id="cBow" class="h130"></canvas></div>
-      <div class="side2">
-        <div class="k">Best bid</div><div class="g num" id="bBid">—</div>
-        <div class="k">Best ask</div><div class="r num" id="bAsk">—</div>
-        <div class="k">Imbalance</div><div class="num tx" id="bImb">—</div>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel a-ask">
-    <div class="ph"><span class="pt">Execution depth</span><span class="pm mono" id="aMeta">—</span></div>
-    <div class="pb">
-      <div class="row sb"><span class="row"><span class="chip" id="aChip">—</span><span class="dim small">Cumulative ask depth, USDC</span></span><span class="dim small">Best ask <b class="tx big num" id="aPrice">—</b></span></div>
-      <canvas id="cAsk" class="h150 mt4"></canvas>
-      <div class="dim small mt4 mono" id="aFoot">—</div>
-    </div>
-  </section>
-
-  <section class="panel a-torus">
-    <div class="ph"><span class="pt">Fair-value field</span><span class="pm mono" id="tMeta">—</span></div>
-    <div class="pb torus-wrap">
-      <canvas id="cTorus"></canvas>
-      <div class="ov tl"><div class="k">Each ring is a live fill</div></div>
-      <span id="tSpin" hidden></span>
-      <div class="ov scan mono" id="tScan">scanning…</div>
-      <div class="ov bl sig mono" id="tSig">Waiting for first trade…</div>
-    </div>
-  </section>
-
-  <section class="panel a-trades">
-    <div class="ph"><span class="pt">Market tape</span><span class="pm">Polymarket CLOB, all 5-min markets</span></div>
-    <div class="pb"><div id="trades" class="trades"><div class="empty">Waiting for Polymarket trades…</div></div></div>
-  </section>
-
-  <section class="panel a-quant">
-    <div class="ph"><span class="pt">Spot and markets</span><span class="pm"><span class="fa">BTC</span>USDT 1m, Binance</span></div>
-    <div class="pb">
-      <div class="flex gap12 qtop">
-        <div class="grow2"><div class="legend"><span><i style="background:#fbbf24"></i>EMA 9</span><span><i style="background:#fb923c"></i>EMA 21</span><span><i style="background:#3b82f6"></i>BB 20</span><span><i style="background:#94a3b8"></i>Window open</span><span><i style="background:#a78bfa"></i>RSI 14</span></div><canvas id="cCandle" class="h170"></canvas></div>
-        <div class="grow"><div class="k">Up probability, book vs model</div><div id="mkBars" class="invbars"></div></div>
-      </div>
-      <div class="k mt12">Model fair vs book mid (Up) · current window</div>
-      <canvas id="cSigma" class="h150"></canvas>
-    </div>
-  </section>
-
-  <section class="panel a-kal">
-    <div class="ph"><span class="pt">State estimator, Kalman on logit P</span><span class="pm mono" id="kMeta">—</span></div>
-    <div class="pb kal">
-      <div><div class="k">Book mid, filtered, ±2 sd</div><canvas id="cKobs" class="h150"></canvas></div>
-      <div><div class="k">Standardized innovations and ACF 1–14</div><canvas id="cKinn" class="h150"></canvas></div>
-      <div><div class="k">Kalman gain K</div><canvas id="cKgain" class="h110"></canvas></div>
-      <div class="flex gap12">
-        <table class="mtab">
-          <tr><td>Model</td><td class="r">F=1 · H=1</td></tr>
-          <tr><td>Obs</td><td class="r" id="kObs">—</td></tr>
-          <tr><td>R (spread)</td><td class="r" id="kR">—</td></tr>
-          <tr><td>P(up) filt.</td><td class="r" id="kP">—</td></tr>
-          <tr><td>NIS mean</td><td class="r" id="kNis">—</td></tr>
-          <tr><td>Outliers</td><td class="r" id="kOut">0</td></tr>
-        </table>
-        <div class="grow"><canvas id="cKhist" class="h110"></canvas></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel a-trace">
-    <div class="ph"><span class="pt">Event log</span><span class="pm"><i class="dot y"></i>Streaming</span></div>
-    <div class="pb"><div id="trace" class="trace"></div></div>
-  </section>
-
-  <section class="panel a-phase">
-    <div class="ph"><span class="pt">Edge map</span><span class="pm"><i class="dot g"></i>Live</span></div>
-    <div class="pb">
-      <canvas id="cPhase" class="h190"></canvas>
-      <div class="k mt12">Best opportunity</div>
-      <div class="row sb"><span class="big num" id="pBest">—</span><span class="dim small" id="pBestSub"></span></div>
-      <div class="kvlist mt8" id="pPairs"></div>
-    </div>
+    <div class="tabpane" id="tLog" hidden><div id="trace" class="trace"></div></div>
   </section>
 
 </main>
 
-<footer class="statusbar mono">
-  <span><i class="dot" id="sBn"></i>Binance</span>
-  <span><i class="dot" id="sCb"></i>Coinbase</span>
-  <span><i class="dot" id="sPm"></i>Polymarket</span>
-  <span>Latency <b id="sbLat">—</b></span>
-  <span>Msgs/s <b id="sbMsg">0</b></span>
-  <span>Uptime <b id="sbUp">00:00:00</b></span>
+<footer class="statusbar">
+  <span>Latency <b class="num" id="sbLat">—</b></span>
+  <span>Messages/s <b class="num" id="sbMsg">0</b></span>
+  <span>Uptime <b class="num" id="sbUp">00:00:00</b></span>
+  <span>Basis to Coinbase <b class="num" id="hBasis2">—</b></span>
   <span class="grow"></span>
-  <span id="sbVer">v3.0.0</span>
+  <span>Data: Binance, Coinbase, Polymarket public APIs</span>
+  <span id="sbVer">v4.0.0</span>
 </footer>
 
-<script src="app.js?v=3.3.1"></script>
+<script src="app.js?v=4.0.0"></script>
 </body>
 </html>

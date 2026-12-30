@@ -12,7 +12,7 @@ const CONFIG = {
   brand: 'HELIX',
   product: 'Execution Terminal',
   subtitle: 'Polymarket 5-minute crypto markets, priced against Binance and Coinbase',
-  version: 'v3.3.1',
+  version: 'v4.0.0',
   assets: ['BTC', 'ETH', 'SOL', 'XRP'],
   focus: 'BTC',     // thị trường hiển thị chi tiết
   proxy: 'https://pm-proxy.1996manhcuong1996.workers.dev',   // URL Cloudflare Worker (xem proxy/worker.js) — cần cho Polymarket Gamma/Data API
@@ -228,10 +228,9 @@ function onTrade(m) {
   const price = +m.price, size = +m.size; if (!(price > 0) || !(size > 0)) return;
   let t = +m.timestamp || Date.now(); if (t < 1e12) t *= 1000;
   const tr = { a: i.a, o: i.o, side: (m.side || '').toUpperCase(), price, size, usd: price * size, t, hash: m.transaction_hash || '', fair: fair(i.a) };
-  ST.tape.unshift(tr); if (ST.tape.length > 60) ST.tape.pop();
+  ST.tape.unshift(tr); if (ST.tape.length > 400) ST.tape.pop();
   ST.trades5m.push(tr); ST.dirtyTape = true;
   ST.heatCur[AI[i.a] * 2 + (i.o === 'UP' ? 0 : 1)] += tr.usd;
-  ST.bursts.push({ a: i.a, o: i.o, t: 0, s: clamp(Math.log10(tr.usd + 1), .5, 4) });
   if (tr.usd >= 1000) log('block', `${i.a} ${i.o} ${tr.side.toLowerCase()} ${price.toFixed(2)} × ${fmt(size, 0)} = ${usd(tr.usd, 0)}`, 'edge');
 }
 
@@ -389,25 +388,42 @@ function renderManual(body, st) {
 }
 
 /* ===================== RENDER: HEADER / STATUS ===================== */
-function srcDot(el, s) { el.className = 'dot ' + (s === 1 ? 'g' : s === 0 ? 'y' : 'r'); }
+function srcDot(el, s) { if (el) el.className = 'dot ' + (s === 1 ? 'g' : s === 0 ? 'y' : 'r'); }
 const setT = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+const setH = (id, v) => { const el = $(id); if (el) el.innerHTML = v; };
+const vis = id => { const el = $(id); return !!el && el.getClientRects().length > 0; };
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const firstVal = arr => { for (const v of arr) if (v != null) return v; return null; };
+const colored = (v, txt) => v == null ? '' : `<span class="${v >= 0 ? 'g' : 'r'}">${txt}</span>`;
 function header() {
-  const f = edges(F), u = best(F), sp = ST.spot[F], cb = ST.cb[F];
-  $('hClock').textContent = hhmmss(Date.now());
-  $('hSpot').textContent = sp ? '$' + fmt(sp, sp > 100 ? 0 : 4) : '—';
-  const basis = sp && cb ? (cb - sp) / sp * 1e4 : null;
-  $('hBasis').textContent = basis == null ? '—' : (basis >= 0 ? '+' : '') + basis.toFixed(1) + ' bp';
-  $('hBook').textContent = u && u.bid != null ? `${cents(u.bid)} / ${cents(u.ask)}` : '—';
-  let bestE = null; A.forEach(a => { const e = edges(a); [e.up, e.dn].forEach(v => { if (v != null && (bestE == null || v > bestE)) bestE = v; }); });
-  $('hEdge').textContent = sgnC(bestE); $('hEdge').className = 'v num ' + (bestE == null ? '' : bestE > 0 ? 'g' : 'r');
-  const left = Math.max(0, ST.win.end - Date.now() / 1000);
-  if ($('hWin')) $('hWin').textContent = ST.win.start ? `${hhmm(ST.win.start)} · T-${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : '—';
+  setT('hClock', hhmmss(Date.now()));
+  const sp = ST.spot[F], cb = ST.cb[F], basis = sp && cb ? (cb - sp) / sp * 1e4 : null;
+  const bt = basis == null ? '—' : (basis >= 0 ? '+' : '') + basis.toFixed(1) + ' bp';
+  setT('hBasis', basis == null ? '' : 'Coinbase ' + bt); setT('hBasis2', bt);
   const live = ST.src.bn === 1 && ST.src.pm === 1, part = ST.src.bn === 1 || ST.src.pm === 1;
   const pill = $('modePill'); pill.textContent = live ? 'Live' : part ? 'Partial' : 'Connecting'; pill.className = 'pill ' + (live ? 'live' : 'demo');
-  srcDot($('sBn'), ST.src.bn); srcDot($('sCb'), ST.src.cb); srcDot($('sPm'), ST.src.pm === 2 ? -1 : ST.src.pm); 
-  $('sbLat').textContent = ST.lat == null ? '—' : ST.lat + ' ms'; $('sbMsg').textContent = ST.rate;
+  srcDot($('sBn'), ST.src.bn); srcDot($('sCb'), ST.src.cb); srcDot($('sPm'), ST.src.pm === 2 ? -1 : ST.src.pm);
+  setT('sbLat', ST.lat == null ? '—' : ST.lat + ' ms'); setT('sbMsg', ST.rate);
   const up = Math.floor((Date.now() - ST.t0) / 1000);
-  $('sbUp').textContent = [up / 3600, up / 60 % 60, up % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':');
+  setT('sbUp', [up / 3600, up / 60 % 60, up % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':'));
+  A.forEach(a => setT('sg-' + a, ST.mk[a] ? 'Up ' + cents(mid(a)) : '—'));
+}
+function renderMarketBar() {
+  const m = ST.mk[F], u = best(F, 'up'), d = best(F, 'dn'), e = edges(F), sp = ST.spot[F], now = Date.now() / 1000;
+  setT('mbWin', ST.win.start ? `${hhmm(ST.win.start)}–${hhmm(ST.win.end)} UTC` : 'Loading window…');
+  const mu = mid(F), md = d && d.bid != null && d.ask != null ? (d.bid + d.ask) / 2 : null, u0 = firstVal(ST.hist[F].mid);
+  setT('mbUp', cents(mu)); setT('mbDn', cents(md));
+  const ch = mu != null && u0 != null ? mu - u0 : null;
+  setH('mbUpChg', colored(ch, sgnC(ch))); setH('mbDnChg', colored(ch == null ? null : -ch, sgnC(ch == null ? null : -ch)));
+  setT('mbSpread', u && u.bid != null && u.ask != null ? ((u.ask - u.bid) * 100).toFixed(1) + '¢' : '—');
+  const dg = sp > 100 ? 2 : 4; setT('hSpot', sp ? '$' + fmt(sp, dg) : '—');
+  const s0 = m && m.s0, mv = s0 && sp ? (sp / s0 - 1) * 100 : null;
+  setT('mbOpen', s0 ? '$' + fmt(s0, dg) : '—'); setH('mbMove', colored(mv, mv == null ? '' : (mv >= 0 ? '+' : '') + mv.toFixed(3) + '%'));
+  setT('mbFair', cents(e.f)); setH('mbEdge', e.up == null ? '' : colored(e.up, 'edge ' + sgnC(e.up)));
+  const tw = ST.trades5m.filter(t => t.a === F && t.t >= ST.win.start * 1000), vol = tw.reduce((s, t) => s + t.usd, 0);
+  setT('mbVol', usd(vol, 0)); setT('mbTr', `${tw.length} trades`);
+  const left = Math.max(0, ST.win.end - now); setT('mbLeft', ST.win.start ? mmss(left) : '—');
+  const pg = $('mbProg'); if (pg) pg.style.width = ST.win.start ? ((300 - left) / 300 * 100) + '%' : '0';
 }
 
 /* ===================== RENDER: OSCILLATOR ===================== */
@@ -424,8 +440,6 @@ function drawOsc() {
   o.edge.forEach((v, i) => { if (v == null) return; const Y = zero - v * sc;
     x.fillStyle = v >= 0 ? 'rgba(52,211,153,.55)' : 'rgba(244,63,94,.55)'; x.fillRect(i * sx, Math.min(Y, zero), sx + .6, Math.abs(Y - zero)); });
   x.strokeStyle = '#2b3a4f'; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(0, zero + .5); x.lineTo(w, zero + .5); x.stroke(); x.setLineDash([]);
-  x.fillStyle = C.dim; x.fillText('mid', 6, 12); x.fillStyle = '#9fb1c7'; x.fillRect(28, 8, 10, 2);
-  x.fillStyle = C.dim; x.fillText('fair', 46, 12); x.fillStyle = C.y; x.fillRect(74, 8, 10, 2);
   x.fillStyle = C.g; x.fillText('Up cheap', 6, botY + 11); x.fillStyle = C.r; x.fillText('Up rich', 6, botY + botH - 3);
   x.fillStyle = C.dim; x.fillText(hhmm(ST.win.start), 2, h - 2); const t = hhmm(ST.win.end); x.fillText(t, w - x.measureText(t).width - 2, h - 2);
 }
@@ -440,25 +454,26 @@ function drawHeat() {
   });
 }
 
-/* ===================== RENDER: ORDER BOOK LADDER ===================== */
-function drawBook() {
-  const { x, w, h } = ctx($('cBow')), m = ST.mk[F];
-  if (!m) { empty(x, w, h, 'No market'); return; }
-  const bk = m.books[m.up], L = 6;
-  const asks = [...bk.a.entries()].map(([p, s]) => [+p, s]).sort((a, b) => a[0] - b[0]).slice(0, L).reverse();
-  const bids = [...bk.b.entries()].map(([p, s]) => [+p, s]).sort((a, b) => b[0] - a[0]).slice(0, L);
-  if (!asks.length && !bids.length) { empty(x, w, h, 'Waiting for book…'); return; }
-  const rows = asks.map(r => [...r, 'a']).concat(bids.map(r => [...r, 'b'])), rh = h / Math.max(rows.length, 1);
-  const mx = Math.max(...rows.map(r => r[1])), cx = 46;
-  rows.forEach(([p, s, k], i) => {
-    const y = i * rh, bw = (w - cx - 60) * s / mx;
-    x.fillStyle = k === 'a' ? 'rgba(244,63,94,.28)' : 'rgba(52,211,153,.28)'; x.fillRect(cx, y + 2, bw, rh - 4);
-    x.fillStyle = k === 'a' ? C.r : C.g; x.fillText(cents(p), 2, y + rh / 2 + 3);
-    x.fillStyle = C.tx2; const t = fmt(s, 0); x.fillText(t, w - x.measureText(t).width - 2, y + rh / 2 + 3);
-  });
-  const sb = bids.reduce((s, r) => s + r[1], 0), sa = asks.reduce((s, r) => s + r[1], 0), u = m.best[m.up];
-  $('bBid').textContent = cents(u.bid); $('bAsk').textContent = cents(u.ask);
-  $('bImb').textContent = sb + sa ? ((sb - sa) / (sb + sa) * 100).toFixed(0) + '%' : '—';
+/* ===================== RENDER: ORDER BOOK ===================== */
+let BOOK_SIDE = 'up', lastMid = null, midCls = '';
+function renderBook() {
+  const m = ST.mk[F], As = $('obAsks'), Bs = $('obBids'), N = 10;
+  if (!m) { As.innerHTML = ''; Bs.innerHTML = '<div class="empty">Market unavailable</div>'; setT('obMid', '—'); return; }
+  const bk = m.books[m[BOOK_SIDE]];
+  const asks = [...bk.a.entries()].map(([p, s]) => [+p, s]).sort((a, b) => a[0] - b[0]).slice(0, N);
+  const bids = [...bk.b.entries()].map(([p, s]) => [+p, s]).sort((a, b) => b[0] - a[0]).slice(0, N);
+  let ca = 0, cbv = 0; const ar = asks.map(([p, s]) => [p, s, (ca += p * s)]), br = bids.map(([p, s]) => [p, s, (cbv += p * s)]);
+  const mx = Math.max(ca, cbv, 1);
+  const row = (k, [p, s, c]) => `<div class="ob-row ${k}"><span>${(p * 100).toFixed(1)}</span><span>${fmt(s, 0)}</span><span>${fmt(c, 0)}</span><i style="width:${(c / mx * 100).toFixed(1)}%"></i></div>`;
+  const blank = '<div class="ob-row blank"><span>0</span><span></span><span></span></div>';
+  As.innerHTML = blank.repeat(N - ar.length) + ar.slice().reverse().map(r => row('ask', r)).join('');
+  Bs.innerHTML = br.map(r => row('bid', r)).join('') + blank.repeat(N - br.length);
+  const b = m.best[m[BOOK_SIDE]], md = b.bid != null && b.ask != null ? (b.bid + b.ask) / 2 : null;
+  if (md != null && lastMid != null && md !== lastMid) midCls = md > lastMid ? 'g' : 'r';
+  if (md != null) lastMid = md;
+  setH('obMid', md == null ? 'Waiting for book…' : `<b class="${midCls}">${cents(md)}</b><span>mid</span><span class="grow"></span><span>Spread ${((b.ask - b.bid) * 100).toFixed(1)}¢</span>`);
+  const sb = bids.reduce((s, r) => s + r[1], 0), sa = asks.reduce((s, r) => s + r[1], 0), pb = sb + sa ? sb / (sb + sa) * 100 : 50;
+  $('obrB').style.width = pb + '%'; setT('obrBv', `B ${pb.toFixed(0)}%`); setT('obrAv', `${(100 - pb).toFixed(0)}% A`);
 }
 
 /* ===================== RENDER: ASK CURVE ===================== */
@@ -485,81 +500,78 @@ function drawAsk() {
     (r1k ? `     $1,000 at ${cents(r1k.avg)} (+${((r1k.avg - asks[0][0]) * 100).toFixed(2)}¢)` : '     $1,000: not enough depth') + `     Depth ${usd(cum, 0)}`;
 }
 
-/* ===================== RENDER: FIELD (torus) ===================== */
-let torusImg = null, torusSz = 0, pulses = [];
-const rndf = (a, b) => a + Math.random() * (b - a);
-const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-function buildTorus(sz) {
-  const oc = document.createElement('canvas'); oc.width = oc.height = Math.round(sz * DPR);
-  const x = oc.getContext('2d'); x.scale(DPR, DPR); x.globalCompositeOperation = 'lighter';
-  const cx = sz / 2, cy = sz / 2, R = sz * .39, hx = cx + R * .22, hy = cy + R * .14;
-  const tints = ['170,215,250', '130,190,235', '215,230,250', '100,170,225'], strands = sz < 420 ? 700 : 1200;
-  pulses = [];
-  for (let i = 0; i < strands; i++) {
-    const a = Math.random() * Math.PI * 2, r1 = R * rndf(.94, 1.03), p1 = [cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * .97];
-    let p2, cp;
-    if (Math.random() < .68) { const b = a + Math.PI * rndf(.5, 1.5), r2 = R * rndf(.9, 1.02); p2 = [cx + Math.cos(b) * r2, cy + Math.sin(b) * r2 * .97]; cp = [hx + gauss() * R * .07, hy + gauss() * R * .07]; }
-    else { const b = a + rndf(.3, 1.4) * (Math.random() < .5 ? 1 : -1), r2 = R * rndf(.9, 1.02), mid = (a + b) / 2, rr = R * rndf(.5, .85); p2 = [cx + Math.cos(b) * r2, cy + Math.sin(b) * r2 * .97]; cp = [cx + Math.cos(mid) * rr, cy + Math.sin(mid) * rr]; }
-    x.strokeStyle = `rgba(${tints[i % 4]},${rndf(.04, .13).toFixed(3)})`; x.lineWidth = rndf(.35, .9);
-    x.beginPath(); x.moveTo(...p1); x.quadraticCurveTo(...cp, ...p2); x.stroke();
-    if (i % 25 === 0) pulses.push({ p1, cp, p2, t: Math.random(), s: rndf(.003, .009) });
-  }
-  for (let i = 0; i < 6; i++) { x.strokeStyle = `rgba(170,215,245,${.05 + i * .01})`; x.lineWidth = .6; x.beginPath(); x.ellipse(cx, cy, R * (.97 + i * .01), R * (.94 + i * .01), 0, 0, 7); x.stroke(); }
-  for (let i = 0; i < (sz < 420 ? 90 : 170); i++) {
-    const a = Math.random() * Math.PI * 2, r1 = R * rndf(.98, 1.02), r2 = R * rndf(1.04, 1.2);
-    x.strokeStyle = 'rgba(200,225,245,.25)'; x.lineWidth = .7; x.beginPath(); x.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); x.stroke();
-    x.fillStyle = 'rgba(230,240,255,.8)'; x.beginPath(); x.arc(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2, rndf(.8, 1.8), 0, 7); x.fill();
-  }
-  torusImg = oc; torusSz = sz;
-}
-const qb = (p, t) => { const u = 1 - t; return [u * u * p.p1[0] + 2 * u * t * p.cp[0] + t * t * p.p2[0], u * u * p.p1[1] + 2 * u * t * p.cp[1] + t * t * p.p2[1]]; };
-function drawTorus(t) {
-  const { x, w, h } = ctx($('cTorus')), sz = Math.min(w, h);
-  if (!torusImg || Math.abs(sz - torusSz) > 30) buildTorus(sz);
-  const cx = w / 2, cy = h / 2, R = torusSz * .39, spin = t * .00025, sxs = .96 + .04 * Math.cos(spin * 3);
-  x.strokeStyle = '#162131'; x.setLineDash([2, 4]); x.beginPath(); x.moveTo(0, cy + .5); x.lineTo(w, cy + .5); x.moveTo(cx + .5, 0); x.lineTo(cx + .5, h); x.stroke(); x.setLineDash([]);
-  $('tSpin').textContent = ((spin * 57.3) % 360).toFixed(1);
-  x.save(); x.translate(cx, cy); x.scale(sxs, 1); x.rotate(Math.sin(spin) * .05);
-  x.drawImage(torusImg, -torusSz / 2, -torusSz / 2, torusSz, torusSz);
-  x.globalCompositeOperation = 'lighter';
-  const speed = 1 + Math.min(4, ST.rate / 40);
-  pulses.forEach(p => { p.t += p.s * speed; if (p.t > 1) p.t = 0; const [px, py] = qb(p, p.t), gx = px - torusSz / 2, gy = py - torusSz / 2;
-    x.fillStyle = 'rgba(56,189,248,.18)'; x.beginPath(); x.arc(gx, gy, 4, 0, 7); x.fill(); x.fillStyle = 'rgba(235,245,255,.9)'; x.beginPath(); x.arc(gx, gy, 1.2, 0, 7); x.fill(); });
-  // mỗi lệnh khớp thật tạo một vòng sóng tại vị trí của thị trường tương ứng trên vành
-  ST.bursts = ST.bursts.filter(b => b.t < 1);
-  ST.bursts.forEach(b => { b.t += .012; const ang = AI[b.a] * Math.PI / 2 - Math.PI / 4 + (b.o === 'UP' ? -.18 : .18), bx = Math.cos(ang) * R, by = Math.sin(ang) * R;
-    x.strokeStyle = b.o === 'UP' ? `rgba(52,211,153,${1 - b.t})` : `rgba(244,63,94,${1 - b.t})`; x.lineWidth = 1.4;
-    x.beginPath(); x.arc(bx, by, 4 + b.t * 18 * b.s, 0, 7); x.stroke(); });
-  x.globalCompositeOperation = 'source-over';
-  A.forEach((a, i) => { const ang = i * Math.PI / 2 - Math.PI / 4, lx = Math.cos(ang) * R * 1.16, ly = Math.sin(ang) * R * 1.16;
-    x.fillStyle = C.tx2; x.textAlign = 'center'; x.fillText(a, lx, ly + 3); x.textAlign = 'left'; });
-  x.restore();
+/* ===================== RENDER: TRADES ===================== */
+let tradesFor = null;
+function renderTrades() {
+  if (!ST.dirtyTape && tradesFor === F) return; ST.dirtyTape = false; tradesFor = F;
+  const rows = ST.tape.filter(t => t.a === F).slice(0, 26), now = Date.now();
+  $('trades').innerHTML = rows.map(t => `<div class="trw ${t.usd >= 1000 ? 'big' : ''} ${now - t.t < 1500 ? 'new' : ''}">
+    <span class="${t.o === 'UP' ? 'o-up' : 'o-dn'}">${t.o === 'UP' ? 'Up' : 'Down'} <span class="dim">${t.side === 'BUY' ? 'buy' : t.side === 'SELL' ? 'sell' : ''}</span></span>
+    <span>${(t.price * 100).toFixed(1)}</span><span>${fmt(t.size, 1)}</span><span>${hhmmss(t.t)}</span></div>`).join('')
+    || '<div class="empty">No trades yet in this window</div>';
 }
 
-/* ===================== RENDER: TAPE / TICKER ===================== */
-function renderTape() {
-  if (!ST.dirtyTape) return; ST.dirtyTape = false;
-  const box = $('trades');
-  box.innerHTML = ST.tape.slice(0, 7).map((t, i) => {
-    const e = t.fair == null ? null : (t.o === 'UP' ? t.fair : 1 - t.fair) - t.price;
-    return `<div class="trade ${t.o === 'UP' ? 'up' : 'dn'} ${t.usd >= 1000 ? 'hedge' : ''} ${i === 0 ? 'new' : ''}">
-      <div class="l1"><span class="side-tag">${t.side || 'TRADE'} ${t.o}</span><span class="mk">${t.a} 5M</span>
-      <span class="px">${t.price.toFixed(2)} × ${fmt(t.size, 1)} = ${usd(t.usd)}</span><span class="kt">${t.usd >= 1000 ? 'BLOCK' : t.usd >= 100 ? 'LARGE' : 'FILL'}</span></div>
-      <div class="l2"><span>${t.fair == null ? 'model n/a' : `model ${cents(t.o === 'UP' ? t.fair : 1 - t.fair)}, edge ${sgnC(e)}`}</span><span>${t.hash ? 'tx ' + esc(t.hash.slice(0, 10)) + '…' : ''}</span><span>${hhmmss(t.t)}</span></div></div>`;
-  }).join('') || '<div class="empty">Waiting for Polymarket trades…</div>';
-  const last = ST.tape[0];
-  if (last) $('tSig').innerHTML = `<span class="hl">Last fill</span>&ensp;${last.a} ${last.o}, ${last.side.toLowerCase() || 'trade'} ${last.price.toFixed(2)} × ${fmt(last.size, 1)} = ${usd(last.usd)}<br><span class="dim">${hhmmss(last.t)} UTC, ${ST.trades5m.length} trades in the last 5 minutes</span>`;
+/* ===================== RENDER: ORDER ESTIMATE ===================== */
+const TK = { side: 'up', amt: 100 };
+function fillCost(asks, amt) {
+  let rem = amt, sh = 0, cost = 0;
+  for (const [p, s] of asks) { const take = Math.min(rem, p * s); if (take <= 0) break; sh += take / p; cost += take; rem -= take; if (rem <= 1e-9) break; }
+  return { partial: rem > 1e-6, sh, cost, avg: sh ? cost / sh : null };
 }
-function renderTicker() {
-  if (!ST.tape.length || !$('tickerText')) return;
-  const html = ST.tape.slice(0, 16).map(t => `<span class="${t.o === 'UP' ? 'g' : 'r'}">${t.a} ${t.o}</span> ${t.price.toFixed(2)} × ${fmt(t.size, 0)} (${usd(t.usd, 0)})`).join('<em>·</em>') + '<em>·</em>';
-  $('tickerText').innerHTML = html + html;
+function renderTicket() {
+  const m = ST.mk[F], u = best(F, 'up'), d = best(F, 'dn');
+  setT('tkUpPx', u && u.ask != null ? cents(u.ask) : '—'); setT('tkDnPx', d && d.ask != null ? cents(d.ask) : '—');
+  if (m) $('tkGo').href = 'https://polymarket.com/event/' + encodeURIComponent(m.slug);
+  const ids = ['tkAvg', 'tkSh', 'tkImp', 'tkPay', 'tkProf', 'tkP', 'tkEV'];
+  const asks = m ? [...m.books[m[TK.side]].a.entries()].map(([p, s]) => [+p, s]).sort((x, y) => x[0] - y[0]) : [];
+  if (!m || !(TK.amt > 0) || !asks.length) { ids.forEach(id => setT(id, '—')); return; }
+  const r = fillCost(asks, TK.amt);
+  setT('tkAvg', cents(r.avg)); setT('tkSh', fmt(r.sh, 2));
+  setH('tkImp', r.partial ? `<span class="r">Book only fills ${usd(r.cost)}</span>` : `+${((r.avg - asks[0][0]) * 100).toFixed(2)}¢`);
+  const prof = r.sh - r.cost;
+  setT('tkPay', usd(r.sh)); setH('tkProf', colored(prof, `${prof >= 0 ? '+' : ''}${usd(prof)} (${(prof / r.cost * 100).toFixed(1)}%)`));
+  const f = fair(F), pw = f == null ? null : (TK.side === 'up' ? f : 1 - f);
+  setT('tkP', pw == null ? '—' : (pw * 100).toFixed(1) + '%');
+  const ev = pw == null ? null : pw * r.sh - r.cost; setH('tkEV', ev == null ? '—' : colored(ev, `${ev >= 0 ? '+' : ''}${usd(ev)}`));
+}
+function bindTicket() {
+  $('tkSide').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; TK.side = b.dataset.s;
+    $('tkSide').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderTicket(); };
+  const inp = $('tkAmt'); inp.oninput = () => { TK.amt = +inp.value.replace(/[$,\s]/g, '') || 0; renderTicket(); };
+  $('tkChips').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; inp.value = b.dataset.v; TK.amt = +b.dataset.v; renderTicket(); };
+  $('bookTog').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; BOOK_SIDE = b.dataset.s; lastMid = null; midCls = '';
+    $('bookTog').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderBook(); };
+}
+
+/* ===================== RENDER: MARKETS TABLE ===================== */
+const ba = b => b && b.bid != null && b.ask != null ? `${cents(b.bid)} / ${cents(b.ask)}` : '—';
+function renderMarkets() {
+  const tb = $('mkTable').tBodies[0], left = Math.max(0, ST.win.end - Date.now() / 1000);
+  tb.innerHTML = A.map(a => {
+    const m = ST.mk[a], u = best(a, 'up'), d = best(a, 'dn'), e = edges(a);
+    const tr = ST.trades5m.filter(t => t.a === a), vol = tr.reduce((s, t) => s + t.usd, 0);
+    const pc = u && d && u.ask != null && d.ask != null ? u.ask + d.ask : null;
+    const be = Math.max(e.up ?? -9, e.dn ?? -9), bs = (e.up ?? -9) >= (e.dn ?? -9) ? 'Up' : 'Down';
+    return `<tr data-a="${a}" class="${a === F ? 'on' : ''}"><td>${a} Up or Down</td><td>${ba(u)}</td><td>${ba(d)}</td>
+      <td class="${pc != null && pc < 1 ? 'g' : ''}">${pc == null ? '—' : '$' + pc.toFixed(3)}</td><td class="y">${cents(e.f)}</td>
+      <td class="${be > 0 ? 'g' : be > -9 ? 'r' : ''}">${be > -9 ? bs + ' ' + sgnC(be) : '—'}</td><td>${tr.length}</td><td>${usd(vol, 0)}</td><td>${m ? mmss(left) : '—'}</td></tr>`;
+  }).join('');
+}
+
+/* ===================== TABS ===================== */
+function bindTabs() {
+  document.querySelectorAll('[data-tabs]').forEach(g => g.addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-tab]'); if (!b) return;
+    g.querySelectorAll('button[data-tab]').forEach(x => { const on = x === b; x.setAttribute('aria-selected', on); $(x.dataset.tab).hidden = !on; });
+    redraw();
+  }));
+  $('mkTable').tBodies[0].onclick = ev => { const r = ev.target.closest('tr[data-a]'); if (r) setFocus(r.dataset.a); };
 }
 
 /* ===================== RENDER: CANDLES ===================== */
 const ema = (arr, n) => { const k = 2 / (n + 1); let e = arr[0]; return arr.map(v => (e = v * k + e * (1 - k))); };
 function drawCandles() {
-  const { x, w, h } = ctx($('cCandle')), cs = ST.k1m[F].slice(-60);
+  const { x, w, h } = ctx($('cCandle')), cs = ST.k1m[F].slice(-clamp(Math.floor((w - 56) / 8), 30, 160));
   if (cs.length < 5) { empty(x, w, h, 'Waiting for Binance…'); return; }
   const R = 50, pw = w - R, ph = h * .62, vy = ph + 4, vh = h * .14, ry = vy + vh + 6, rh = h - ry - 2;
   gridLines(x, pw, ph, 8, 5);
@@ -584,21 +596,7 @@ function drawCandles() {
   x.fillStyle = C.dim; x.fillText('RSI 14', 2, ry + 9); if (rsi[n - 1] != null) x.fillText(rsi[n - 1].toFixed(1), pw + 4, ry + rh / 2 + 3);
 }
 
-/* ===================== RENDER: MARKET BARS + SIGMA ===================== */
-(function buildBars() {
-  $('mkBars').innerHTML = A.map(a => `<div class="ib"><span class="dim">${a}</span><div class="bar pbar"><div class="m" id="mb${a}"></div><i class="fm" id="mf${a}"></i></div><span class="val" id="mv${a}">—</span></div>
-    <div class="ibsub mono" id="ms${a}">—</div>`).join('') + `<div class="dim small mt4"><span class="sw b"></span>book mid <span class="sw y"></span>model fair</div>`;
-})();
-function renderBars() {
-  A.forEach(a => {
-    const md = mid(a), e = edges(a), u = best(a), d = best(a, 'dn');
-    $('mb' + a).style.width = md == null ? '0%' : (md * 100) + '%';
-    const fm = $('mf' + a); fm.style.display = e.f == null ? 'none' : 'block'; if (e.f != null) fm.style.left = (e.f * 100) + '%';
-    const v = $('mv' + a); v.textContent = cents(md);
-    const be = Math.max(e.up ?? -9, e.dn ?? -9);
-    $('ms' + a).innerHTML = ST.mk[a] ? `fair ${cents(e.f)}&emsp;asks ${u && u.ask != null ? cents(u.ask) : '—'} / ${d && d.ask != null ? cents(d.ask) : '—'}&emsp;<span class="${be > 0 ? 'g' : 'r'}">${be > -9 ? sgnC(be) : '—'}</span>` : '<span class="dim">Market unavailable</span>';
-  });
-}
+/* ===================== RENDER: SIGMA ===================== */
 function drawSigma() {
   const { x, w, h } = ctx($('cSigma')), L = 30, Rr = 60, pw = w - L - Rr, rh = h / A.length, N = 300, sx = pw / (N - 1);
   A.forEach((a, k) => {
@@ -676,7 +674,7 @@ function drawPhase() {
   $('pBestSub').textContent = bestA ? `fair − ask, ${hhmm(ST.win.start)} window` : '';
   $('pPairs').innerHTML = A.map(a => { const u = best(a), d = best(a, 'dn'), pc = u && d && u.ask != null && d.ask != null ? u.ask + d.ask : null;
     return `<div><span>${a} pair cost (up+dn ask)</span><b class="num ${pc != null && pc < 1 ? 'g' : ''}">${pc == null ? '—' : '$' + pc.toFixed(3)}</b></div>`; }).join('');
-  if (bestA) $('tScan').innerHTML = `Best edge: ${bestA.a} ${bestA.o} <span class="${bestA.v > 0 ? 'g' : 'r'}">${sgnC(bestA.v)}</span>`;
+  if (bestA && $('tScan')) $('tScan').innerHTML = `Best edge: ${bestA.a} ${bestA.o} <span class="${bestA.v > 0 ? 'g' : 'r'}">${sgnC(bestA.v)}</span>`;
 }
 
 /* ===================== RENDER: FILL STATS ===================== */
@@ -693,25 +691,9 @@ function fillStats() {
   $('tMeta').textContent = `${n} trades in 5 min, ${live} of ${A.length} markets`;
 }
 
-/* ===================== WINDOW STRIP ===================== */
-function renderStrip() {
-  const m = ST.mk[F], now = Date.now() / 1000, el = clamp(now - ST.win.start, 0, 300), left = 300 - el;
-  setT('wsTime', ST.win.start ? `${hhmm(ST.win.start)}–${hhmm(ST.win.end)} UTC, 5-minute window` : 'Loading window…');
-  $('wsFill').style.width = (el / 300 * 100) + '%';
-  setT('wsEl', ST.win.start ? `${Math.floor(el / 60)}:${String(Math.floor(el % 60)).padStart(2, '0')} elapsed` : '—');
-  setT('wsLeft', ST.win.start ? `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} left` : '—');
-  const s0 = m && m.s0, sp = ST.spot[F], d = sp > 100 ? 2 : 4;
-  setT('wsOpen', s0 ? '$' + fmt(s0, d) : '—'); setT('wsSpot', sp ? '$' + fmt(sp, d) : '—');
-  const mv = s0 && sp ? (sp / s0 - 1) * 100 : null, mvEl = $('wsMove');
-  mvEl.textContent = mv == null ? '—' : (mv >= 0 ? '+' : '') + mv.toFixed(3) + '%'; mvEl.className = 'num ' + (mv == null ? '' : mv >= 0 ? 'g' : 'r');
-  const e = edges(F), md = mid(F), rb = $('rBook'), rm = $('rModel');
-  rb.style.display = md == null ? 'none' : 'block'; if (md != null) { rb.style.left = (md * 100) + '%'; rb.firstChild.textContent = 'Book ' + cents(md); }
-  rm.style.display = e.f == null ? 'none' : 'block'; if (e.f != null) { rm.style.left = (e.f * 100) + '%'; rm.firstChild.textContent = 'Model ' + cents(e.f); }
-  [[rb, md], [rm, e.f]].forEach(([el, v]) => { if (v == null) return; el.firstChild.style.transform = v < .15 ? 'translateX(0)' : v > .85 ? 'translateX(-100%)' : 'translateX(-50%)'; el.firstChild.style.left = v < .15 ? '0' : v > .85 ? '100%' : '50%'; });
-  const ee = $('wsEdge'); ee.textContent = sgnC(e.up); ee.className = 'num ' + (e.up == null ? '' : e.up >= 0 ? 'g' : 'r');
-}
+/* ===================== MARKET TABS / FOCUS ===================== */
 function buildSeg() {
-  $('mkSeg').innerHTML = A.map(a => `<button type="button" data-a="${a}" aria-pressed="${a === F}">${a}</button>`).join('');
+  $('mkSeg').innerHTML = A.map(a => `<button type="button" data-a="${a}" aria-pressed="${a === F}"><b>${a} 5m</b><span id="sg-${a}">—</span></button>`).join('');
   $('mkSeg').onclick = ev => { const b = ev.target.closest('button'); if (b) setFocus(b.dataset.a); };
 }
 function setFocus(a) {
@@ -719,9 +701,21 @@ function setFocus(a) {
   F = a; try { localStorage.setItem('helix.focus', F); } catch { }
   document.querySelectorAll('.fa').forEach(el => el.textContent = F);
   document.querySelectorAll('#mkSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === F));
-  ST.osc = { fair: winPad(), mid: winPad(), edge: winPad() }; kReset();
-  log('focus', `Focus switched to ${F}`);
-  renderStrip(); header(); drawOsc(); drawBook(); drawAsk(); drawCandles(); drawKalman();
+  ST.osc = { fair: winPad(), mid: winPad(), edge: winPad() }; kReset(); lastMid = null; midCls = '';
+  log('focus', `Switched to ${F}`);
+  paint();
+}
+function ohlc() {
+  const k = ST.k1m[F][ST.k1m[F].length - 1]; if (!k) return;
+  const d = k.c > 100 ? 2 : 4, ch = (k.c / k.o - 1) * 100;
+  setH('ohlc', `O<b>${fmt(k.o, d)}</b>H<b>${fmt(k.h, d)}</b>L<b>${fmt(k.l, d)}</b>C<b>${fmt(k.c, d)}</b>${colored(ch, (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%')}`);
+}
+function redraw() {
+  if (vis('cCandle')) drawCandles(); if (vis('cOsc')) drawOsc(); if (vis('cAsk')) drawAsk();
+  if (vis('cHeat')) { drawHeat(); drawPhase(); drawSigma(); drawKalman(); }
+}
+function paint() {
+  header(); renderMarketBar(); ohlc(); renderBook(); renderTicket(); renderTrades(); renderMarkets(); fillStats(); redraw();
 }
 
 /* ===================== 1-SECOND LOOP ===================== */
@@ -741,20 +735,18 @@ function sec() {
   ST.heat.forEach((row, i) => { row.shift(); row.push(ST.heatCur[i]); ST.heatCur[i] = 0; });
   if (u && u.bid != null && u.ask != null) kStep((u.bid + u.ask) / 2, u.ask - u.bid);
   ST.rate = ST.msgs; ST.msgs = 0;
-  const left = Math.max(0, ST.win.end - Date.now() / 1000);
-  $('oMeta').textContent = `${Math.floor(left)} s left`; $('bMeta').textContent = $('aMeta').textContent = ST.mk[F] ? `${hhmm(ST.win.start)}–${hhmm(ST.win.end)} UTC` : '—';
-  $('oEdge').textContent = sgnC(e.up); $('oEdge').className = 'v num ' + (e.up == null ? '' : e.up >= 0 ? 'g' : 'r');
+  setH('oEdge', e.up == null ? '—' : colored(e.up, sgnC(e.up)));
   $('oMid').textContent = cents(mid(F)); $('oFair').textContent = cents(e.f); $('oSpread').textContent = u && u.bid != null && u.ask != null ? ((u.ask - u.bid) * 100).toFixed(1) + '¢' : '—';
-  if (ST.acct && ST.acct.ok) $('acctState').innerHTML = `<i class="dot g"></i>Live · ${ago(ST.acct.t)}`;
-  renderStrip(); header(); drawOsc(); drawHeat(); drawBook(); drawAsk(); drawCandles(); renderBars(); drawSigma(); drawKalman(); drawPhase(); fillStats(); renderTape();
+  if (ST.acct && ST.acct.ok) $('acctState').innerHTML = `<i class="dot g"></i>Wallet live, updated ${ago(ST.acct.t)} ago`;
+  paint();
 }
 
 /* ===================== BOOT ===================== */
 document.title = `${CONFIG.brand} · ${CONFIG.product}`;
 $('brandName').textContent = CONFIG.brand; $('brandProduct').textContent = CONFIG.product;
-$('brandSub').textContent = CONFIG.subtitle; $('sbVer').textContent = CONFIG.version;
+$('sbVer').textContent = CONFIG.version;
 document.querySelectorAll('.fa').forEach(el => el.textContent = F);
-buildSeg(); renderAccount();
+buildSeg(); bindTabs(); bindTicket(); renderAccount();
 log('boot', `Starting with ${F}, proxy ${CONFIG.proxy ? 'on' : 'off'}`);
 (async () => {
   await loadKlines();
@@ -763,7 +755,5 @@ log('boot', `Starting with ${F}, proxy ${CONFIG.proxy ? 'on' : 'off'}`);
   if (CONFIG.wallet) setWallet(CONFIG.wallet);
 })();
 setInterval(sec, 1000);
-const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (RM) setInterval(() => drawTorus(Date.now()), 1000); else (function frame(t) { drawTorus(t); requestAnimationFrame(frame); })(0);
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { torusImg = null; drawOsc(); drawHeat(); drawBook(); drawAsk(); drawCandles(); drawSigma(); drawKalman(); drawPhase(); }, 150); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(redraw, 150); });
 })();
