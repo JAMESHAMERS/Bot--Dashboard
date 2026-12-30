@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4.0.0">
+<link rel="stylesheet" href="style.css?v=4.1.0">
 </head>
 <body>
 
@@ -124,7 +124,6 @@
     <div class="tabs under" data-tabs="bottom">
       <button data-tab="tMarkets" aria-selected="true">Markets</button>
       <button data-tab="tAccount" aria-selected="false">Account</button>
-      <button data-tab="tAnalytics" aria-selected="false">Analytics</button>
       <button data-tab="tLog" aria-selected="false">Event log</button>
       <span class="tabs-r dim small" id="acctState"><i class="dot"></i>Not connected</span>
     </div>
@@ -138,9 +137,27 @@
 
     <div class="tabpane" id="tAccount" hidden><div class="acct" id="acctBody"></div></div>
 
-    <div class="tabpane" id="tAnalytics" hidden>
-      <div class="an">
-        <div class="an-box"><div class="an-h">Trade arrival <span class="dim small" id="tMeta"></span></div>
+    <div class="tabpane" id="tLog" hidden><div id="trace" class="trace"></div></div>
+  </section>
+
+</main>
+
+<!-- ============ Technology blocks ============ -->
+<section class="quant" aria-label="Signal and model analytics">
+  <section class="card q-field">
+    <div class="c-head"><span class="c-title">Fair-value field</span><span class="dim small" id="tMeta">—</span></div>
+    <div class="torus-wrap">
+      <canvas id="cTorus"></canvas>
+      <div class="ov tl"><div class="k">Each ring is a live fill on its market</div></div>
+      <div class="ov scan num" id="tScan">Scanning markets…</div>
+      <div class="ov bl sig num" id="tSig">Waiting for the first trade…</div>
+    </div>
+  </section>
+  <section class="card q-an">
+    <div class="c-head"><span class="c-title">Signal analytics</span><span class="dim small">Model, book and flow, updated every second</span></div>
+    <div class="q-body">
+<div class="an">
+        <div class="an-box"><div class="an-h">Trade arrival <span class="dim small">1 s buckets, all markets</span></div>
           <canvas id="cHeat" class="h150"></canvas>
           <div class="kvlist mt8 two">
             <div><span>Trades / min</span><b id="fMin">—</b></div><div><span>Volume / min</span><b id="fVol">—</b></div>
@@ -165,11 +182,8 @@
           </div></div>
       </div>
     </div>
-
-    <div class="tabpane" id="tLog" hidden><div id="trace" class="trace"></div></div>
   </section>
-
-</main>
+</section>
 
 <footer class="statusbar">
   <span>Latency <b class="num" id="sbLat">—</b></span>
@@ -178,9 +192,9 @@
   <span>Basis to Coinbase <b class="num" id="hBasis2">—</b></span>
   <span class="grow"></span>
   <span>Data: Binance, Coinbase, Polymarket public APIs</span>
-  <span id="sbVer">v4.0.0</span>
+  <span id="sbVer">v4.1.0</span>
 </footer>
 
-<script src="app.js?v=4.0.0"></script>
+<script src="app.js?v=4.1.0"></script>
 </body>
 </html>

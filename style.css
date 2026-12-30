@@ -243,3 +243,18 @@ canvas{display:block;width:100%}
 .a-chart .tabpane{display:flex;flex-direction:column}
 .a-chart .hchart{flex:1;height:auto;min-height:380px}
 @media (max-width:760px){.a-chart .hchart{min-height:300px}}
+
+/* ================= Technology blocks ================= */
+.quant{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.q-field{min-height:640px}
+.torus-wrap{position:relative;flex:1;min-height:560px;background:radial-gradient(ellipse at 50% 50%,#121b2c 0%,var(--card) 70%)}
+.torus-wrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.ov{position:absolute;pointer-events:none}
+.ov.tl{top:12px;left:14px}
+.ov.scan{top:14%;left:14px;font-size:11.5px;background:rgba(17,23,34,.92);border:1px solid var(--line-2);padding:5px 9px;border-radius:4px;color:var(--tx2)}
+.ov.bl{bottom:14px;left:14px;right:14px}
+.ov.sig{font-size:12px;background:rgba(17,23,34,.94);border:1px solid var(--line-2);padding:9px 12px;border-radius:6px;line-height:1.5}
+.ov.sig .hl{color:var(--model);font-weight:600}
+.q-body{padding:12px}
+@media (max-width:1240px){.quant{grid-template-columns:1fr}.q-field{min-height:520px}.torus-wrap{min-height:460px}}
+@media (max-width:760px){.q-field{min-height:420px}.torus-wrap{min-height:380px}.ov.scan{top:auto;bottom:86px}}

@@ -12,7 +12,7 @@ const CONFIG = {
   brand: 'HELIX',
   product: 'Execution Terminal',
   subtitle: 'Polymarket 5-minute crypto markets, priced against Binance and Coinbase',
-  version: 'v4.0.0',
+  version: 'v4.1.0',
   assets: ['BTC', 'ETH', 'SOL', 'XRP'],
   focus: 'BTC',     // thị trường hiển thị chi tiết
   proxy: 'https://pm-proxy.1996manhcuong1996.workers.dev',   // URL Cloudflare Worker (xem proxy/worker.js) — cần cho Polymarket Gamma/Data API
@@ -231,6 +231,7 @@ function onTrade(m) {
   ST.tape.unshift(tr); if (ST.tape.length > 400) ST.tape.pop();
   ST.trades5m.push(tr); ST.dirtyTape = true;
   ST.heatCur[AI[i.a] * 2 + (i.o === 'UP' ? 0 : 1)] += tr.usd;
+  ST.bursts.push({ a: i.a, o: i.o, t: 0, s: clamp(Math.log10(tr.usd + 1), .5, 4) });
   if (tr.usd >= 1000) log('block', `${i.a} ${i.o} ${tr.side.toLowerCase()} ${price.toFixed(2)} × ${fmt(size, 0)} = ${usd(tr.usd, 0)}`, 'edge');
 }
 
@@ -500,6 +501,56 @@ function drawAsk() {
     (r1k ? `     $1,000 at ${cents(r1k.avg)} (+${((r1k.avg - asks[0][0]) * 100).toFixed(2)}¢)` : '     $1,000: not enough depth') + `     Depth ${usd(cum, 0)}`;
 }
 
+/* ===================== RENDER: FIELD (torus) ===================== */
+let torusImg = null, torusSz = 0, pulses = [];
+const rndf = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function buildTorus(sz) {
+  const oc = document.createElement('canvas'); oc.width = oc.height = Math.round(sz * DPR);
+  const x = oc.getContext('2d'); x.scale(DPR, DPR); x.globalCompositeOperation = 'lighter';
+  const cx = sz / 2, cy = sz / 2, R = sz * .39, hx = cx + R * .22, hy = cy + R * .14;
+  const tints = ['170,215,250', '130,190,235', '215,230,250', '100,170,225'], strands = sz < 420 ? 700 : 1200;
+  pulses = [];
+  for (let i = 0; i < strands; i++) {
+    const a = Math.random() * Math.PI * 2, r1 = R * rndf(.94, 1.03), p1 = [cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * .97];
+    let p2, cp;
+    if (Math.random() < .68) { const b = a + Math.PI * rndf(.5, 1.5), r2 = R * rndf(.9, 1.02); p2 = [cx + Math.cos(b) * r2, cy + Math.sin(b) * r2 * .97]; cp = [hx + gauss() * R * .07, hy + gauss() * R * .07]; }
+    else { const b = a + rndf(.3, 1.4) * (Math.random() < .5 ? 1 : -1), r2 = R * rndf(.9, 1.02), mid = (a + b) / 2, rr = R * rndf(.5, .85); p2 = [cx + Math.cos(b) * r2, cy + Math.sin(b) * r2 * .97]; cp = [cx + Math.cos(mid) * rr, cy + Math.sin(mid) * rr]; }
+    x.strokeStyle = `rgba(${tints[i % 4]},${rndf(.04, .13).toFixed(3)})`; x.lineWidth = rndf(.35, .9);
+    x.beginPath(); x.moveTo(...p1); x.quadraticCurveTo(...cp, ...p2); x.stroke();
+    if (i % 25 === 0) pulses.push({ p1, cp, p2, t: Math.random(), s: rndf(.003, .009) });
+  }
+  for (let i = 0; i < 6; i++) { x.strokeStyle = `rgba(170,215,245,${.05 + i * .01})`; x.lineWidth = .6; x.beginPath(); x.ellipse(cx, cy, R * (.97 + i * .01), R * (.94 + i * .01), 0, 0, 7); x.stroke(); }
+  for (let i = 0; i < (sz < 420 ? 90 : 170); i++) {
+    const a = Math.random() * Math.PI * 2, r1 = R * rndf(.98, 1.02), r2 = R * rndf(1.04, 1.2);
+    x.strokeStyle = 'rgba(200,225,245,.25)'; x.lineWidth = .7; x.beginPath(); x.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); x.stroke();
+    x.fillStyle = 'rgba(230,240,255,.8)'; x.beginPath(); x.arc(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2, rndf(.8, 1.8), 0, 7); x.fill();
+  }
+  torusImg = oc; torusSz = sz;
+}
+const qb = (p, t) => { const u = 1 - t; return [u * u * p.p1[0] + 2 * u * t * p.cp[0] + t * t * p.p2[0], u * u * p.p1[1] + 2 * u * t * p.cp[1] + t * t * p.p2[1]]; };
+function drawTorus(t) {
+  const { x, w, h } = ctx($('cTorus')), sz = Math.min(w, h);
+  if (!torusImg || Math.abs(sz - torusSz) > 30) buildTorus(sz);
+  const cx = w / 2, cy = h / 2, R = torusSz * .39, spin = t * .00025, sxs = .96 + .04 * Math.cos(spin * 3);
+  x.strokeStyle = '#162131'; x.setLineDash([2, 4]); x.beginPath(); x.moveTo(0, cy + .5); x.lineTo(w, cy + .5); x.moveTo(cx + .5, 0); x.lineTo(cx + .5, h); x.stroke(); x.setLineDash([]);
+    x.save(); x.translate(cx, cy); x.scale(sxs, 1); x.rotate(Math.sin(spin) * .05);
+  x.drawImage(torusImg, -torusSz / 2, -torusSz / 2, torusSz, torusSz);
+  x.globalCompositeOperation = 'lighter';
+  const speed = 1 + Math.min(4, ST.rate / 40);
+  pulses.forEach(p => { p.t += p.s * speed; if (p.t > 1) p.t = 0; const [px, py] = qb(p, p.t), gx = px - torusSz / 2, gy = py - torusSz / 2;
+    x.fillStyle = 'rgba(56,189,248,.18)'; x.beginPath(); x.arc(gx, gy, 4, 0, 7); x.fill(); x.fillStyle = 'rgba(235,245,255,.9)'; x.beginPath(); x.arc(gx, gy, 1.2, 0, 7); x.fill(); });
+  // mỗi lệnh khớp thật tạo một vòng sóng tại vị trí của thị trường tương ứng trên vành
+  ST.bursts = ST.bursts.filter(b => b.t < 1);
+  ST.bursts.forEach(b => { b.t += .012; const ang = AI[b.a] * Math.PI / 2 - Math.PI / 4 + (b.o === 'UP' ? -.18 : .18), bx = Math.cos(ang) * R, by = Math.sin(ang) * R;
+    x.strokeStyle = b.o === 'UP' ? `rgba(52,211,153,${1 - b.t})` : `rgba(244,63,94,${1 - b.t})`; x.lineWidth = 1.4;
+    x.beginPath(); x.arc(bx, by, 4 + b.t * 18 * b.s, 0, 7); x.stroke(); });
+  x.globalCompositeOperation = 'source-over';
+  A.forEach((a, i) => { const ang = i * Math.PI / 2 - Math.PI / 4, lx = Math.cos(ang) * R * 1.16, ly = Math.sin(ang) * R * 1.16;
+    x.fillStyle = C.tx2; x.textAlign = 'center'; x.fillText(a, lx, ly + 3); x.textAlign = 'left'; });
+  x.restore();
+}
+
 /* ===================== RENDER: TRADES ===================== */
 let tradesFor = null;
 function renderTrades() {
@@ -509,6 +560,8 @@ function renderTrades() {
     <span class="${t.o === 'UP' ? 'o-up' : 'o-dn'}">${t.o === 'UP' ? 'Up' : 'Down'} <span class="dim">${t.side === 'BUY' ? 'buy' : t.side === 'SELL' ? 'sell' : ''}</span></span>
     <span>${(t.price * 100).toFixed(1)}</span><span>${fmt(t.size, 1)}</span><span>${hhmmss(t.t)}</span></div>`).join('')
     || '<div class="empty">No trades yet in this window</div>';
+  const last = ST.tape[0];
+  if (last) setH('tSig', `<span class="hl">Last fill</span>&ensp;${last.a} ${last.o === 'UP' ? 'Up' : 'Down'}, ${last.side.toLowerCase() || 'trade'} ${last.price.toFixed(2)} × ${fmt(last.size, 1)} = ${usd(last.usd)}<br><span class="dim">${hhmmss(last.t)} UTC, ${ST.trades5m.length} trades across all markets in the last 5 minutes</span>`);
 }
 
 /* ===================== RENDER: ORDER ESTIMATE ===================== */
@@ -712,7 +765,7 @@ function ohlc() {
 }
 function redraw() {
   if (vis('cCandle')) drawCandles(); if (vis('cOsc')) drawOsc(); if (vis('cAsk')) drawAsk();
-  if (vis('cHeat')) { drawHeat(); drawPhase(); drawSigma(); drawKalman(); }
+  drawHeat(); drawPhase(); drawSigma(); drawKalman();
 }
 function paint() {
   header(); renderMarketBar(); ohlc(); renderBook(); renderTicket(); renderTrades(); renderMarkets(); fillStats(); redraw();
@@ -755,5 +808,7 @@ log('boot', `Starting with ${F}, proxy ${CONFIG.proxy ? 'on' : 'off'}`);
   if (CONFIG.wallet) setWallet(CONFIG.wallet);
 })();
 setInterval(sec, 1000);
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(redraw, 150); });
+const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (RM) setInterval(() => drawTorus(Date.now()), 1000); else (function frame(t) { drawTorus(t); requestAnimationFrame(frame); })(0);
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { torusImg = null; redraw(); }, 150); });
 })();
