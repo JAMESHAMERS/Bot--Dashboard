@@ -12,7 +12,7 @@ const CONFIG = {
   brand: 'HELIX',
   product: 'Execution Terminal',
   subtitle: 'Polymarket 5-minute crypto markets, priced against Binance and Coinbase',
-  version: 'v4.2.0',
+  version: 'v4.3.0',
   assets: ['BTC', 'ETH', 'SOL', 'XRP'],
   focus: 'BTC',     // thị trường hiển thị chi tiết
   proxy: 'https://pm-proxy.1996manhcuong1996.workers.dev',   // URL Cloudflare Worker (xem proxy/worker.js) — cần cho Polymarket Gamma/Data API

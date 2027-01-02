@@ -293,3 +293,10 @@ canvas{display:block;width:100%}
 @keyframes nyFade{0%{opacity:0;transform:scale(.96)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1.02)}}
 @media (max-width:760px){.nyb{padding:8px 36px;gap:8px;flex-wrap:wrap}.nyb-s{display:none}.nybtn{padding:2px 7px}}
 @media (prefers-reduced-motion:reduce){.ny-intro{display:none}}
+/* gold light sweeping along the grid lines between panels */
+.ny .main,.ny .quant{background-color:var(--line);background-image:linear-gradient(115deg,transparent 0%,transparent 42%,rgba(255,216,115,.0) 44%,rgba(255,226,150,.85) 50%,rgba(255,216,115,0) 56%,transparent 58%,transparent 100%);
+  background-size:280% 100%;background-repeat:no-repeat;animation:gridSweep 7s cubic-bezier(.45,.05,.35,1) infinite}
+.ny .quant{animation-delay:1.2s}
+@keyframes gridSweep{0%{background-position:130% 0}55%,100%{background-position:-40% 0}}
+.ny .nav{box-shadow:0 1px 0 rgba(255,216,115,.18)}
+@media (prefers-reduced-motion:reduce){.ny .main,.ny .quant{background-image:none}}

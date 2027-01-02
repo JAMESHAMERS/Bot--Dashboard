@@ -31,10 +31,55 @@
     }
     for (let i = 0; i < 18; i++) sparks.push({ x: cx, y: cy, vx: rnd(-1, 1), vy: rnd(-1, 1), life: 1, decay: .03, c: '#fff6d6', r: 2.6, tw: 0 });
   }
-  function seedGlitter() {
-    glitter.length = 0; const n = mobile() ? 26 : 60;
-    for (let i = 0; i < n; i++) glitter.push({ x: Math.random() * W, y: Math.random() * H, vy: rnd(.25, .8), vx: rnd(-.15, .15), s: rnd(1.2, 3), ph: Math.random() * 6, c: pick(GOLD) });
+  function seedGlitter() {   // bụi kim tuyến rất nhỏ, mờ, trôi chậm
+    glitter.length = 0; const n = mobile() ? 14 : 34;
+    for (let i = 0; i < n; i++) glitter.push({ x: Math.random() * W, y: Math.random() * H, vy: rnd(.08, .28), vx: rnd(-.06, .06), s: rnd(.5, 1.1), ph: Math.random() * 6, c: pick(GOLD) });
   }
+
+  /* ---------- kim tuyến bám theo khung giao diện ---------- */
+  let edges = [], edgesAt = 0;
+  function readEdges() {   // các cạnh của panel đang nằm trong khung nhìn
+    edges = [];
+    document.querySelectorAll('.card, .nav, .mbar, .nyb').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 40 || r.height < 20 || r.bottom < 0 || r.top > H) return;
+      edges.push({ x1: r.left, y1: r.top, x2: r.right, y2: r.top, len: r.width });
+      edges.push({ x1: r.left, y1: r.bottom, x2: r.right, y2: r.bottom, len: r.width });
+      edges.push({ x1: r.left, y1: r.top, x2: r.left, y2: r.bottom, len: r.height });
+      edges.push({ x1: r.right, y1: r.top, x2: r.right, y2: r.bottom, len: r.height });
+    });
+    edgesAt = performance.now();
+  }
+  const pickEdge = () => { let tot = 0; edges.forEach(e => tot += e.len); let r = Math.random() * tot; for (const e of edges) { if ((r -= e.len) <= 0) return e; } return edges[0]; };
+  const runners = [], glints = [];
+  function spawnRunner() {
+    if (!edges.length) return; const e = pickEdge(), dir = Math.random() < .5 ? 1 : -1;
+    runners.push({ e, p: dir > 0 ? 0 : 1, dir, v: rnd(.18, .34) / Math.max(e.len, 1), tail: rnd(50, 110), c: pick(['255,216,115', '255,233,168', '255,246,214']) });
+  }
+  function spawnGlint() {
+    if (!edges.length) return; const e = pickEdge(), t = Math.random() < .35 ? (Math.random() < .5 ? 0 : 1) : Math.random();
+    glints.push({ x: e.x1 + (e.x2 - e.x1) * t, y: e.y1 + (e.y2 - e.y1) * t, age: 0, life: rnd(700, 1200), s: rnd(2.8, 5), rot: Math.random() < .5 ? 0 : Math.PI / 4 });
+  }
+  function drawGlint(g) {   // tia sáng kiểu lens-flare: quầng mờ + 4 tia mảnh
+    const k = g.age / g.life, a = Math.sin(Math.PI * k), s = g.s * (.6 + .6 * a);
+    const grd = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, s * 4);
+    grd.addColorStop(0, `rgba(255,240,200,${.55 * a})`); grd.addColorStop(1, 'rgba(255,216,115,0)');
+    x.globalAlpha = 1; x.fillStyle = grd; x.beginPath(); x.arc(g.x, g.y, s * 4, 0, 7); x.fill();
+    x.save(); x.translate(g.x, g.y); x.rotate(g.rot); x.strokeStyle = `rgba(255,246,214,${.9 * a})`; x.lineWidth = .9;
+    x.beginPath(); x.moveTo(-s * 3.2, 0); x.lineTo(s * 3.2, 0); x.moveTo(0, -s * 3.2); x.lineTo(0, s * 3.2); x.stroke();
+    x.restore(); x.fillStyle = `rgba(255,255,255,${a})`; x.beginPath(); x.arc(g.x, g.y, .9 + a * .6, 0, 7); x.fill();
+  }
+  function drawRunner(r, dt) {
+    r.p += r.v * dt * r.dir; if (r.p < 0 || r.p > 1) return false;
+    const e = r.e, px = e.x1 + (e.x2 - e.x1) * r.p, py = e.y1 + (e.y2 - e.y1) * r.p;
+    const ux = (e.x2 - e.x1) / e.len, uy = (e.y2 - e.y1) / e.len, tx = px - ux * r.tail * r.dir, ty = py - uy * r.tail * r.dir;
+    const fade = Math.min(1, Math.min(r.p, 1 - r.p) * 8);
+    const grd = x.createLinearGradient(tx, ty, px, py); grd.addColorStop(0, `rgba(${r.c},0)`); grd.addColorStop(1, `rgba(${r.c},${.85 * fade})`);
+    x.globalAlpha = 1; x.strokeStyle = grd; x.lineWidth = 1.4; x.beginPath(); x.moveTo(tx, ty); x.lineTo(px, py); x.stroke();
+    x.fillStyle = `rgba(255,250,235,${fade})`; x.beginPath(); x.arc(px, py, 1.5, 0, 7); x.fill();
+    return true;
+  }
+  let nextRunner = 0, nextGlint = 0;
   function star(px, py, s, a) {   // 4-point twinkle
     x.globalAlpha = a; x.beginPath();
     x.moveTo(px, py - s * 2); x.lineTo(px + s * .45, py - s * .45); x.lineTo(px + s * 2, py); x.lineTo(px + s * .45, py + s * .45);
@@ -44,7 +89,7 @@
   let last = 0, raf = 0;
   function frame(t) {
     raf = requestAnimationFrame(frame);
-    if (t - last < 14) return; last = t;
+    if (t - last < 14) return; const dt = Math.min(50, t - last); last = t;
     x.clearRect(0, 0, W, H);
     if (!on && !rockets.length && !sparks.length) return;
     x.globalCompositeOperation = 'lighter';
@@ -62,10 +107,16 @@
       x.globalAlpha = Math.max(0, p.life) * tw; x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill();
     }
     if (on) {
+      if (t - edgesAt > 1500) readEdges();
+      const busy = document.hidden ? 0 : 1, dense = mobile() ? .5 : 1;
+      if (busy && t > nextRunner) { spawnRunner(); nextRunner = t + rnd(380, 900) / dense; }
+      if (busy && t > nextGlint) { spawnGlint(); nextGlint = t + rnd(160, 420) / dense; }
+      for (let i = runners.length - 1; i >= 0; i--) if (!drawRunner(runners[i], dt)) runners.splice(i, 1);
+      for (let i = glints.length - 1; i >= 0; i--) { const g = glints[i]; g.age += dt; if (g.age >= g.life) { glints.splice(i, 1); continue; } drawGlint(g); }
       glitter.forEach(g => {
-        g.y += g.vy; g.x += g.vx + Math.sin(t / 1400 + g.ph) * .15;
-        if (g.y > H + 6) { g.y = -6; g.x = Math.random() * W; }
-        x.fillStyle = g.c; star(g.x, g.y, g.s, .25 + .55 * Math.abs(Math.sin(t / 500 + g.ph)));
+        g.y += g.vy; g.x += g.vx + Math.sin(t / 2200 + g.ph) * .08;
+        if (g.y > H + 4) { g.y = -4; g.x = Math.random() * W; }
+        x.fillStyle = g.c; star(g.x, g.y, g.s, .15 + .45 * Math.abs(Math.sin(t / 700 + g.ph)));
       });
     }
     x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
@@ -95,12 +146,13 @@
     root.classList.toggle('ny', on); if (btn) btn.setAttribute('aria-pressed', String(on));
     if (banner) banner.hidden = !on || store('helix.ny.banner') === '0';
     store(KEY, on ? '1' : '0');
-    if (on) { seedGlitter(); if (!reduce) { if (first) intro(); else launch(2); } }
+    if (on) { seedGlitter(); readEdges(); if (!reduce) { if (first) intro(); else launch(2); } }
     scheduleAmbient();
   }
   if (btn) btn.onclick = () => { on = !on; if (on) store('helix.ny.banner', '1'); apply(false); };
   const bx = document.getElementById('nyClose'); if (bx) bx.onclick = () => { store('helix.ny.banner', '0'); banner.hidden = true; };
-  addEventListener('resize', () => on && seedGlitter());
+  addEventListener('resize', () => { if (on) { seedGlitter(); readEdges(); } });
+  addEventListener('scroll', () => { if (on) readEdges(); }, { passive: true });
   apply(true);
   if (!reduce) raf = requestAnimationFrame(frame);
   else { seedGlitter(); last = -99; frame(0); cancelAnimationFrame(raf); }   // chuyển động tối giản: chỉ vẽ kim tuyến tĩnh
