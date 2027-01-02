@@ -31,14 +31,14 @@
     }
     for (let i = 0; i < 18; i++) sparks.push({ x: cx, y: cy, vx: rnd(-1, 1), vy: rnd(-1, 1), life: 1, decay: .03, c: '#fff6d6', r: 2.6, tw: 0 });
   }
-  function seedGlitter() {   // bụi kim tuyến rất nhỏ, mờ, trôi chậm
+  function seedGlitter() {   // tiny, faint, slow-drifting glitter dust
     glitter.length = 0; const n = mobile() ? 14 : 34;
     for (let i = 0; i < n; i++) glitter.push({ x: Math.random() * W, y: Math.random() * H, vy: rnd(.08, .28), vx: rnd(-.06, .06), s: rnd(.5, 1.1), ph: Math.random() * 6, c: pick(GOLD) });
   }
 
-  /* ---------- kim tuyến bám theo khung giao diện ---------- */
+  /* ---------- glitter that follows the interface frame ---------- */
   let edges = [], edgesAt = 0;
-  function readEdges() {   // các cạnh của panel đang nằm trong khung nhìn
+  function readEdges() {   // edges of panels currently in the viewport
     edges = [];
     document.querySelectorAll('.card, .nav, .mbar, .nyb').forEach(el => {
       const r = el.getBoundingClientRect();
@@ -60,7 +60,7 @@
     if (!edges.length) return; const e = pickEdge(), t = Math.random() < .35 ? (Math.random() < .5 ? 0 : 1) : Math.random();
     glints.push({ x: e.x1 + (e.x2 - e.x1) * t, y: e.y1 + (e.y2 - e.y1) * t, age: 0, life: rnd(700, 1200), s: rnd(2.8, 5), rot: Math.random() < .5 ? 0 : Math.PI / 4 });
   }
-  function drawGlint(g) {   // tia sáng kiểu lens-flare: quầng mờ + 4 tia mảnh
+  function drawGlint(g) {   // lens-flare glint: soft halo + 4 thin rays
     const k = g.age / g.life, a = Math.sin(Math.PI * k), s = g.s * (.6 + .6 * a);
     const grd = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, s * 4);
     grd.addColorStop(0, `rgba(255,240,200,${.55 * a})`); grd.addColorStop(1, 'rgba(255,216,115,0)');
@@ -127,14 +127,14 @@
     let seen = false; try { seen = sessionStorage.getItem('helix.ny.intro') === '1'; sessionStorage.setItem('helix.ny.intro', '1'); } catch { }
     if (seen) return;
     const el = document.createElement('div'); el.className = 'ny-intro'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<div class="ny-i1">Happy New Year</div><div class="ny-i2">${YEAR}</div><div class="ny-i3">Chúc mừng năm mới</div>`;
+    el.innerHTML = `<div class="ny-i1">Happy New Year</div><div class="ny-i2">${YEAR}</div><div class="ny-i3">Wishing you a prosperous year</div>`;
     document.body.appendChild(el); setTimeout(() => el.remove(), 5200);
     [0, 450, 900, 1500, 2100, 2700, 3400].forEach((d, i) => setTimeout(() => launch(i % 3 === 0 ? 2 : 1), d));
   }
   let ambient = 0;
   function scheduleAmbient() { clearTimeout(ambient); if (!on || reduce) return; ambient = setTimeout(() => { if (!document.hidden) launch(Math.random() < .3 ? 2 : 1); scheduleAmbient(); }, rnd(9000, 15000)); }
 
-  // pháo hoa thêm khi có lệnh khớp lớn thật (≥ $1,000)
+  // extra firework on large real fills (≥ $1,000)
   let lastBlock = 0;
   addEventListener('helix:block', ev => {
     if (!on || reduce || Date.now() - lastBlock < 2500) return; lastBlock = Date.now();
@@ -155,5 +155,5 @@
   addEventListener('scroll', () => { if (on) readEdges(); }, { passive: true });
   apply(true);
   if (!reduce) raf = requestAnimationFrame(frame);
-  else { seedGlitter(); last = -99; frame(0); cancelAnimationFrame(raf); }   // chuyển động tối giản: chỉ vẽ kim tuyến tĩnh
+  else { seedGlitter(); last = -99; frame(0); cancelAnimationFrame(raf); }   // reduced motion: draw static glitter only
 })();

@@ -1,5 +1,5 @@
 /* Execution Terminal — live market data (Binance · Coinbase · Polymarket) · vanilla JS + Canvas */
-window.addEventListener('error', e => {   // hiện lỗi trên trang để dễ chẩn đoán
+window.addEventListener('error', e => {   // show script errors on the page for easier diagnosis
   let b = document.getElementById('errBar');
   if (!b) { b = document.createElement('div'); b.id = 'errBar'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:40px;z-index:99;background:#3b0d14;color:#fecdd3;border:1px solid #7f1d1d;border-radius:6px;padding:8px 10px;font:11px monospace'; document.body.appendChild(b); }
   b.textContent = 'Script error: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')';
@@ -12,13 +12,13 @@ const CONFIG = {
   brand: 'HELIX',
   product: 'Execution Terminal',
   subtitle: 'Polymarket 5-minute crypto markets, priced against Binance and Coinbase',
-  version: 'v4.3.0',
+  version: 'v4.3.1',
   assets: ['BTC', 'ETH', 'SOL', 'XRP'],
-  focus: 'BTC',     // thị trường hiển thị chi tiết
-  proxy: 'https://pm-proxy.1996manhcuong1996.workers.dev',   // URL Cloudflare Worker (xem proxy/worker.js) — cần cho Polymarket Gamma/Data API
-  wallet: ''        // (tuỳ chọn) ví mặc định; có thể nhập trực tiếp trong panel Account
+  focus: 'BTC',     // market shown in detail
+  proxy: 'https://pm-proxy.1996manhcuong1996.workers.dev',   // Cloudflare Worker URL (see proxy/worker.js), required for Polymarket Gamma/Data API
+  wallet: ''        // optional default wallet; can also be entered in the Account tab
 };
-// Cho phép ghi đè bằng URL: ?focus=ETH&proxy=https://...&wallet=0x...
+// URL overrides: ?focus=ETH&proxy=https://...&wallet=0x...
 const QS = new URLSearchParams(location.search);
 ['focus', 'proxy', 'wallet'].forEach(k => { if (QS.get(k)) CONFIG[k] = QS.get(k).trim(); });
 CONFIG.focus = CONFIG.focus.toUpperCase();
@@ -87,7 +87,7 @@ async function getJSON(url, ms = 8000) {
   finally { clearTimeout(t); }
 }
 const direct = { gamma: true, data: true };
-async function pmGet(kind, path) {   // Polymarket REST: thử gọi trực tiếp, nếu bị CORS chặn thì qua proxy
+async function pmGet(kind, path) {   // Polymarket REST: try direct, fall back to the proxy if CORS blocks it
   if (direct[kind]) { try { return await getJSON(EP[kind] + path); } catch (e) { direct[kind] = false; } }
   if (!CONFIG.proxy) throw new Error('no-proxy');
   return getJSON(CONFIG.proxy.replace(/\/$/, '') + '/' + kind + path);
@@ -151,7 +151,7 @@ function connectCoinbase() {
 
 /* ===================== POLYMARKET ===================== */
 const winStart = (t = Date.now()) => Math.floor(t / 1000 / 300) * 300;
-const winPad = () => new Array(clamp(Math.floor(Date.now() / 1000) - winStart(), 0, 299)).fill(null);   // căn trục x theo thời gian phiên
+const winPad = () => new Array(clamp(Math.floor(Date.now() / 1000) - winStart(), 0, 299)).fill(null);   // align the x-axis to window time
 const newBook = () => ({ b: new Map(), a: new Map() });
 let loadingWin = false;
 async function loadWindow() {
@@ -237,7 +237,7 @@ function onTrade(m) {
 }
 
 /* ===================== MODEL ===================== */
-function sigS(a) {   // độ biến động thực mỗi giây từ 60 nến 1m gần nhất (Binance)
+function sigS(a) {   // per-second realized volatility from the last 60 one-minute candles (Binance)
   const k = ST.k1m[a]; if (k.length < 30) return null;
   const c = k.slice(-61).map(x => x.c), r = [];
   for (let i = 1; i < c.length; i++) r.push(Math.log(c[i] / c[i - 1]));
@@ -541,7 +541,7 @@ function drawTorus(t) {
   const speed = 1 + Math.min(4, ST.rate / 40);
   pulses.forEach(p => { p.t += p.s * speed; if (p.t > 1) p.t = 0; const [px, py] = qb(p, p.t), gx = px - torusSz / 2, gy = py - torusSz / 2;
     x.fillStyle = 'rgba(56,189,248,.18)'; x.beginPath(); x.arc(gx, gy, 4, 0, 7); x.fill(); x.fillStyle = 'rgba(235,245,255,.9)'; x.beginPath(); x.arc(gx, gy, 1.2, 0, 7); x.fill(); });
-  // mỗi lệnh khớp thật tạo một vòng sóng tại vị trí của thị trường tương ứng trên vành
+  // each real fill draws a ripple at its market's position on the ring
   ST.bursts = ST.bursts.filter(b => b.t < 1);
   ST.bursts.forEach(b => { b.t += .012; const ang = AI[b.a] * Math.PI / 2 - Math.PI / 4 + (b.o === 'UP' ? -.18 : .18), bx = Math.cos(ang) * R, by = Math.sin(ang) * R;
     x.strokeStyle = b.o === 'UP' ? `rgba(52,211,153,${1 - b.t})` : `rgba(244,63,94,${1 - b.t})`; x.lineWidth = 1.4;

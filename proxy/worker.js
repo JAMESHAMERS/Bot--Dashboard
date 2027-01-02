@@ -8,7 +8,7 @@ const ROUTES = {
   '/gamma/': 'https://gamma-api.polymarket.com/',
   '/data/': 'https://data-api.polymarket.com/'
 };
-// Giới hạn trang được phép dùng proxy (để trống = cho phép tất cả)
+// Pages allowed to use this proxy (empty = allow all)
 const ALLOWED_ORIGINS = ['https://jameshamers.github.io'];
 
 function cors(origin) {
