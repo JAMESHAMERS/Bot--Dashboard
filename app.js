@@ -12,7 +12,7 @@ const CONFIG = {
   brand: 'HELIX',
   product: 'Execution Terminal',
   subtitle: 'Polymarket 5-minute crypto markets, priced against Binance and Coinbase',
-  version: 'v4.3.1',
+  version: 'v4.3.2',
   assets: ['BTC', 'ETH', 'SOL', 'XRP'],
   focus: 'BTC',     // market shown in detail
   proxy: 'https://pm-proxy.1996manhcuong1996.workers.dev',   // Cloudflare Worker URL (see proxy/worker.js), required for Polymarket Gamma/Data API
@@ -809,6 +809,13 @@ log('boot', `Starting with ${F}, proxy ${CONFIG.proxy ? 'on' : 'off'}`);
   if (CONFIG.wallet) setWallet(CONFIG.wallet);
 })();
 setInterval(sec, 1000);
+// auto-update: reload when a newer version is published (checks version.json, bypassing the cache)
+async function checkVersion() {
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const v = (await r.json()).version;
+    if (v && v !== CONFIG.version) location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash); } catch { }
+}
+setTimeout(checkVersion, 3000); setInterval(checkVersion, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (RM) setInterval(() => drawTorus(Date.now()), 1000); else (function frame(t) { drawTorus(t); requestAnimationFrame(frame); })(0);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { torusImg = null; redraw(); }, 150); });
