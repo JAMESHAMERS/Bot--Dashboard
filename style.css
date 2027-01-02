@@ -258,3 +258,38 @@ canvas{display:block;width:100%}
 .q-body{padding:12px}
 @media (max-width:1240px){.quant{grid-template-columns:1fr}.q-field{min-height:520px}.torus-wrap{min-height:460px}}
 @media (max-width:760px){.q-field{min-height:420px}.torus-wrap{min-height:380px}.ov.scan{top:auto;bottom:86px}}
+
+/* ================= New Year 2027 ================= */
+#fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
+.nybtn{border:1px solid rgba(255,216,115,.35);background:rgba(255,216,115,.08);color:#ffd873;font:600 11.5px var(--sans);padding:3px 9px;border-radius:999px}
+.nybtn[aria-pressed="false"]{color:var(--dim);border-color:var(--line-2);background:none}
+.gold{background:linear-gradient(100deg,#a87420 0%,#ffd873 22%,#fff6d6 38%,#f5b73b 55%,#ffe9a8 72%,#a87420 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 4.5s linear infinite}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-160% 0}}
+.nyb{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;padding:9px 44px;overflow:hidden;
+  background:linear-gradient(90deg,#120f0a,#1d170c 30%,#241c0c 50%,#1d170c 70%,#120f0a);border-bottom:1px solid rgba(255,216,115,.28)}
+.nyb::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.75;
+  background-image:radial-gradient(1.4px 1.4px at 8% 30%,#ffe9a8 50%,transparent 51%),radial-gradient(1.2px 1.2px at 21% 70%,#fff 50%,transparent 51%),
+  radial-gradient(1.6px 1.6px at 36% 25%,#ffd873 50%,transparent 51%),radial-gradient(1.2px 1.2px at 63% 75%,#fff 50%,transparent 51%),
+  radial-gradient(1.5px 1.5px at 78% 35%,#ffe9a8 50%,transparent 51%),radial-gradient(1.2px 1.2px at 92% 65%,#ffd873 50%,transparent 51%);
+  animation:twinkle 2.6s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.25}to{opacity:.9}}
+.nyb-t{font:700 17px var(--sans);letter-spacing:.04em;background:linear-gradient(100deg,#a87420 0%,#ffd873 22%,#fff6d6 38%,#f5b73b 55%,#ffe9a8 72%,#a87420 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 4.5s linear infinite;filter:drop-shadow(0 0 8px rgba(255,200,90,.35))}
+.nyb-s{font-size:12.5px;color:#d9c08a}
+.nyb-star{color:#ffd873;font-size:13px;animation:twinkle 1.8s ease-in-out infinite alternate;text-shadow:0 0 8px #ffd873}
+.nyb-x{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:#b89a5c;font-size:18px;line-height:1;padding:4px 8px}
+.nyb-x:hover{color:#ffd873}
+/* festive accents while the mode is on */
+.ny .nav{border-bottom-color:rgba(255,216,115,.25)}
+.ny .mark path{stroke:#ffd873}
+.ny .mtabs button[aria-pressed="true"]{border-bottom-color:#ffd873}
+.ny .q-field .c-title::after{content:"  ✦";color:#ffd873}
+/* intro */
+.ny-intro{position:fixed;inset:0;z-index:45;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:radial-gradient(ellipse at 50% 45%,rgba(11,15,23,.8),rgba(11,15,23,.15) 70%);animation:nyFade 5.2s ease forwards}
+.ny-i1,.ny-i2{background:linear-gradient(100deg,#a87420 0%,#ffd873 22%,#fff6d6 38%,#f5b73b 55%,#ffe9a8 72%,#a87420 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 3s linear infinite;filter:drop-shadow(0 0 18px rgba(255,200,90,.45))}
+.ny-i1{font:600 clamp(26px,5vw,56px) var(--sans);letter-spacing:.06em}
+.ny-i2{font:700 clamp(64px,14vw,168px)/1 var(--sans);letter-spacing:.04em}
+.ny-i3{font:500 clamp(14px,2vw,20px) var(--sans);color:#e9d5a4;letter-spacing:.12em;margin-top:6px}
+@keyframes nyFade{0%{opacity:0;transform:scale(.96)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1.02)}}
+@media (max-width:760px){.nyb{padding:8px 36px;gap:8px;flex-wrap:wrap}.nyb-s{display:none}.nybtn{padding:2px 7px}}
+@media (prefers-reduced-motion:reduce){.ny-intro{display:none}}

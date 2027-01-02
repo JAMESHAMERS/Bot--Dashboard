@@ -12,7 +12,7 @@ const CONFIG = {
   brand: 'HELIX',
   product: 'Execution Terminal',
   subtitle: 'Polymarket 5-minute crypto markets, priced against Binance and Coinbase',
-  version: 'v4.1.0',
+  version: 'v4.2.0',
   assets: ['BTC', 'ETH', 'SOL', 'XRP'],
   focus: 'BTC',     // thị trường hiển thị chi tiết
   proxy: 'https://pm-proxy.1996manhcuong1996.workers.dev',   // URL Cloudflare Worker (xem proxy/worker.js) — cần cho Polymarket Gamma/Data API
@@ -232,6 +232,7 @@ function onTrade(m) {
   ST.trades5m.push(tr); ST.dirtyTape = true;
   ST.heatCur[AI[i.a] * 2 + (i.o === 'UP' ? 0 : 1)] += tr.usd;
   ST.bursts.push({ a: i.a, o: i.o, t: 0, s: clamp(Math.log10(tr.usd + 1), .5, 4) });
+  if (tr.usd >= 1000) window.dispatchEvent(new CustomEvent('helix:block', { detail: { a: i.a, o: i.o, usd: tr.usd } }));
   if (tr.usd >= 1000) log('block', `${i.a} ${i.o} ${tr.side.toLowerCase()} ${price.toFixed(2)} × ${fmt(size, 0)} = ${usd(tr.usd, 0)}`, 'edge');
 }
 
